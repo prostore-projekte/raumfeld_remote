@@ -3,6 +3,16 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.16.0 – 03.12.2026
+### Hinzugefügt
+- **Geräte ausblenden:** Knopf 🚫 neben „Suchen“; ausgeblendete Geräte (erkannt an ihrer UPnP-Kennung, auch nach
+  Portwechsel) erscheinen nicht mehr in der Liste; wieder einblenden unter ⚙ Einstellungen → Ausgeblendete Geräte
+- Diagnose: einmal pro Titel steht im Protokoll, welche Position/Länge die Box selbst meldet
+### Behoben
+- Fortschrittsbalken blieb bei eigenen Streams leer: Meldete die Box eine Länge, aber eine stehende Position (0:00),
+  wurden ihre Werte statt der eigenen Messung verwendet (vermutete Ursache). Jetzt gilt bei eigenen Streams die
+  eigene Messung, die Box-Position nur, wenn sie sich wirklich bewegt.
+
 ## 0.15.0 – 20.11.2026
 ### Hinzugefügt
 - **Kontrollanzeige** unter dem Titel: grün pulsierend = Box spielt und Daten fließen (übertragene Menge),

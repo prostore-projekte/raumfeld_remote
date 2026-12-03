@@ -92,6 +92,7 @@
     <div class="zeile">
       <select id="box" class="wachsen" aria-label="Lautsprecher"></select>
       <button id="btnSuchen">🔍 Suchen</button>
+      <button id="btnAusblenden" title="Dieses Gerät aus der Liste ausblenden (z. B. Fernseher)">🚫</button>
     </div>
     <div class="abstand jetzt">
       <img id="cover" alt="" hidden>
@@ -305,6 +306,11 @@
       </div>
       <div class="meldung" id="geraetMeldung"></div>
 
+      <h2 class="abstand">Ausgeblendete Geräte</h2>
+      <p class="leise">Mit 🚫 neben „Suchen“ ausgeblendete Geräte erscheinen nicht mehr in der Lautsprecherliste.</p>
+      <div id="ausgeblendet"></div>
+      <div class="meldung" id="ausblendMeldung"></div>
+
       <h2 class="abstand">Passwort ändern</h2>
       <div class="zeile">
         <input type="password" id="pwAlt" placeholder="Bisheriges Passwort">
@@ -425,6 +431,7 @@ function anzeigen() {
   $("programme").textContent = "⚠ Auf dem Server fehlt: " + fehlt.join(", ") + " – bitte neu installieren.";
   $("cookieStatus").textContent = zustand.cookies ? "angemeldet (cookies.txt vorhanden)" : "nicht angemeldet";
   $("btnSuchen").disabled = zustand.suche_laeuft;
+  $("btnAusblenden").disabled = !boxId();
   $("btnSuchen").textContent = zustand.suche_laeuft ? "Suche läuft …" : "🔍 Suchen";
 
   // Lautsprecherliste aktualisieren, Auswahl beibehalten (gemerkt pro Browser)
@@ -477,8 +484,16 @@ function anzeigen() {
   // bei eigenen Streams (Live-Stream ohne Laenge) die eigene Messung des Dienstes
   const f = (box && box.fortschritt) || {};
   let pos = null, dauer = null;
-  if (j.dauer > 0 && j.position != null) { pos = j.position; dauer = j.dauer; }
-  else if (laeuft && f.position != null) { pos = f.position; dauer = f.dauer || null; }
+  if (laeuft) {
+    // Eigener Stream: Laenge aus den Titeldaten, Position aus der eigenen Messung.
+    // Werte der Box nur, wenn ihre Position sich wirklich bewegt (manche Boxen melden
+    // bei Live-Streams dauerhaft 0:00 oder eine falsche Laenge).
+    const boxPosLebt = j.position > 0 && Date.now() - lz.posZeit < 10000;
+    pos = boxPosLebt ? j.position : f.position;
+    dauer = f.dauer || (boxPosLebt && j.dauer > 0 ? j.dauer : null);
+  } else if (fremd && j.position != null) {
+    pos = j.position; dauer = j.dauer > 0 ? j.dauer : null;   // z. B. Raumfeld-App
+  }
   $("fortschritt").hidden = !(zeigeInfo && pos != null);
   if (pos != null) {
     $("balken").style.width = dauer ? Math.min(100, (100 * pos) / dauer) + "%" : "0%";
@@ -522,6 +537,39 @@ $("box").onchange = () => {
 $("btnSuchen").onclick = async () => {
   try { await api("/api/suchen", {}); zustandHolen(); } catch (e) { alert(e.message); }
 };
+$("btnAusblenden").onclick = async () => {
+  const auswahl = $("box").selectedOptions[0];
+  if (!boxId()) return;
+  if (!confirm(`„${auswahl.textContent.replace(/ ▶$/, "")}“ für alle aus der Liste ausblenden?\n` +
+               "Rückgängig unter ⚙ Einstellungen → Ausgeblendete Geräte.")) return;
+  try {
+    await api("/api/box/ausblenden", { box: boxId() });
+    zustandHolen(); einstellungenHolen();
+  } catch (e) { alert(e.message); }
+};
+
+/** Liste der ausgeblendeten Geraete mit Knopf "Wieder einblenden". */
+function ausgeblendeteAnzeigen(liste) {
+  const ziel = $("ausgeblendet");
+  ziel.innerHTML = "";
+  if (!liste.length) { ziel.innerHTML = '<span class="leise">Keine.</span>'; return; }
+  for (const e of liste) {
+    const zeile = document.createElement("div");
+    zeile.className = "zeile";
+    const name = document.createElement("span");
+    name.className = "wachsen"; name.textContent = e.name;
+    const knopf = document.createElement("button");
+    knopf.textContent = "Wieder einblenden";
+    knopf.onclick = async () => {
+      try {
+        melden("ausblendMeldung", (await api("/api/box/einblenden", { kennung: e.kennung })).meldung);
+        einstellungenHolen(); zustandHolen();
+      } catch (err) { melden("ausblendMeldung", err.message, true); }
+    };
+    zeile.append(name, knopf);
+    ziel.appendChild(zeile);
+  }
+}
 
 async function lautstaerkeHolen() {
   if (!boxId()) return;
@@ -651,6 +699,7 @@ async function einstellungenHolen() {
   $("spClientId").value = e.spotify_client_id || "";
   favoriten = e.favoriten;
   favoritenAnzeigen();
+  ausgeblendeteAnzeigen(e.ausgeblendete_boxen || []);
 }
 const zeilen = (id) => $(id).value.split("\n").map((z) => z.trim()).filter(Boolean);
 $("btnSpeichern").onclick = async () => {

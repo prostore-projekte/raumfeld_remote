@@ -54,6 +54,15 @@ class Renderer:
     host: str                  # IP-Adresse des Geraets
     avtransport_url: str       # SOAP-Endpunkt fuer Play/Stop/...
     rendering_url: str | None  # SOAP-Endpunkt fuer Lautstaerke (falls vorhanden)
+    udn: str = ""              # eindeutige Geraete-Kennung (uuid:...), bleibt bei Portwechsel gleich
+
+    @property
+    def kennung(self) -> str:
+        """Stabile Kennung zum Wiedererkennen (z. B. fuer "ausgeblendet"): UDN, sonst Host + Pfad."""
+        if self.udn:
+            return self.udn
+        teile = urllib.parse.urlparse(self.location)
+        return f"{teile.hostname}{teile.path}"
 
 
 # ---------------------------------------------------------------------------
@@ -261,8 +270,9 @@ def renderer_laden(location: str) -> Renderer | None:
     if not avt_url:
         return None
     host = urllib.parse.urlparse(location).hostname or ""
+    udn = (wurzel.findtext(f".//{NS_DEVICE}UDN") or "").strip()
     return Renderer(name=name, location=location, host=host,
-                    avtransport_url=avt_url, rendering_url=rc_url)
+                    avtransport_url=avt_url, rendering_url=rc_url, udn=udn)
 
 
 # Portbereich fuer die Neusuche: Die Geraete-URLs der Raumfeld-Boxen lagen bisher im
