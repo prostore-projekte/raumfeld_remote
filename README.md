@@ -1,59 +1,229 @@
 # Raumfeld Remote
 
-Raumfeld-Lautsprecher (z. B. Teufel Stereo Cubes) steuern – ohne Raumfeld-App.
-Für das Büro gibt es einen **zentralen Dienst mit Web-Oberfläche** (Windows Server, alle bedienen per Browser);
-daneben weiterhin das Desktop-Programm für Einzelplätze.
-Basiert auf dem Linux-Skript `raumcast.py`: Der PC startet einen kleinen Stream-Server, `yt-dlp` holt das
-Audio von YouTube, `ffmpeg` wandelt es live in MP3 um, und der Lautsprecher spielt den Stream per UPnP ab.
+Mit Raumfeld Remote steuert das ganze Büro die Raumfeld-Lautsprecher (z. B. Teufel Stereo Cubes) **im Browser** –
+ohne Raumfeld-App. Musik kommt von YouTube / YouTube Music, Spotify oder Tidal.
 
-**Version:** 0.9.1 · Änderungen siehe [CHANGELOG.md](CHANGELOG.md)
+So funktioniert es: Das Programm wird **einmal auf dem Server** installiert. Danach öffnen alle Kolleginnen und
+Kollegen einfach eine Adresse im Browser (auch am Handy) – auf den Arbeitsplätzen wird nichts installiert.
 
-## Büro-Installation: zentraler Dienst mit Web-Oberfläche (empfohlen)
-Ein Dienst auf dem Server (z. B. Terminalserver, Windows Server 2025) übernimmt Suche, Wiedergabe, Warteschlange,
-Ruhezeiten und alle Einstellungen. Alle Kolleginnen und Kollegen bedienen ihn im Browser:
-**`http://<servername>:8766`** – nichts pro Benutzer installieren, geht auch vom Handy.
-(8766 ist der Standard-Port; änderbar im Installer und unter **⚙ Einstellungen → Ports**.)
+**Version:** 0.16.1 · Änderungen siehe [CHANGELOG.md](CHANGELOG.md)
 
-**Installation (einmalig, als Administrator):**
-1. `RaumfeldRemote-Setup-x.y.z.exe` herunterladen – direkt hier:
-   **<https://github.com/prostore-projekte/raumfeld_remote/releases/latest>** → unter **Assets** die Setup-EXE.
-   (Auf der Repository-Startseite steht derselbe Link rechts unter **Releases**.) Bauen musst du nichts – die
-   Setup-EXE entsteht automatisch bei jedem Stand auf `main`, siehe „Setup-EXE selbst bauen“ weiter unten.
-   Wichtig: **nicht** den Quellcode-Download mit `installieren.bat`/`start.bat` verwenden – das ist die alte
-   Einzelplatz-Variante und richtet keinen Dienst ein.
-2. Installer ausführen. Er richtet ein:
-   - Programm in `C:\Program Files\RaumfeldRemote` inkl. `yt-dlp`, `ffmpeg`, `deno`
-   - Windows-Dienst **„Raumfeld Remote“** (startet automatisch mit Windows, Neustart bei Absturz)
-   - Firewall-Regel **„Raumfeld Remote Dienst“** für das Programm (Profile Domäne/Privat) – gilt für Web-Oberfläche,
-     Stream und die Antworten der Lautsprecher bei der Suche, auch nach einer Portänderung
-   - Eine Seite im Assistenten fragt den **Port der Web-Oberfläche** ab (Standard 8766)
-   - Datenordner `C:\ProgramData\RaumfeldRemote` (nur SYSTEM und Administratoren haben Zugriff)
-   - Startmenü-Eintrag „Raumfeld Remote“ für alle Benutzer
-3. Am Ende öffnet sich `http://localhost:8766` (bzw. der gewählte Port) – dort das **Zugangspasswort** festlegen. Das geht aus Sicherheitsgründen
-   nur direkt am Server.
-4. In der Web-Oberfläche unter **⚙ Einstellungen**: weitere Netze (z. B. `192.168.20.0/24`), Ruhezeiten;
-   unter **🔑 Konten**: YouTube, Spotify, Tidal anmelden (einmalig, bleibt gespeichert).
+**Inhalt**
+- [Teil 1: Einrichten auf dem Server](#teil-1-einrichten-auf-dem-server-einmalig-durch-die-it) – einmalig, durch die IT
+- [Teil 2: Bedienung im Browser](#teil-2-bedienung-im-browser-für-alle) – für alle
+- [Hilfe bei Problemen](#hilfe-bei-problemen)
+- [Für Administratoren: technische Details](#für-administratoren-technische-details)
 
-Lautlos installieren (z. B. Softwareverteilung): `RaumfeldRemote-Setup-x.y.z.exe /VERYSILENT /SUPPRESSMSGBOXES`
-(anderer Port: zusätzlich `/WEBPORT=9000`)
+---
 
-**Port ändern:** **⚙ Einstellungen → Ports** → speichern → **Dienst jetzt neu starten**. Nach ca. 15 Sekunden springt
-die Seite auf den neuen Port. Die Startmenü-Verknüpfung passt sich an.
+## Teil 1: Einrichten auf dem Server (einmalig, durch die IT)
 
-**Lautsprecher im anderen Netz werden nicht gefunden?** Unter **⚙ Einstellungen → Netzwerk** das Netz eintragen
-(z. B. `192.168.20.0/24`) und speichern – die Suche startet dann sofort. Im Protokoll steht danach, wie viele Adressen
-angefragt wurden und welche geantwortet haben. Kommt keine Antwort: das Gerät unter „Gerät per URL hinzufügen“ fest eintragen.
-Der Dienst übernimmt beim ersten Start die Geräte, die sich die Einzelplatz-Variante gemerkt hat (zuletzt benutzte
-und fest eingetragene Lautsprecher aller Benutzer), und merkt sich jedes gefundene Gerät. Diese Adressen fragt er bei
-jeder Suche direkt ab – das klappt auch dann, wenn die Netzsuche über VPN/Router keine Antwort bekommt.
-Antwortet eine gemerkte Box nicht mehr (Raumfeld-Boxen wechseln nach einem Neustart offenbar den Port), sucht der
-Dienst sie am selben Rechner unter neuem Port (dauert bis ca. 30 s) und trägt die neue Adresse automatisch ein.
+Du brauchst: einen Windows-Server oder -PC, der dauerhaft läuft und die Lautsprecher im Netzwerk erreicht
+(z. B. den Terminalserver), und ein **Administrator-Konto** auf diesem Rechner. Alle Schritte direkt **am Server**
+(bzw. per Remotedesktop auf dem Server) ausführen.
 
-### Setup-EXE selbst bauen
+### Schritt 1: Setup-Datei herunterladen
+1. Auf dem Server den Browser öffnen und diese Adresse aufrufen:
+   **<https://github.com/prostore-projekte/raumfeld_remote/releases/latest>**
+2. Es erscheint eine Seite mit der Überschrift **„Raumfeld Remote v…“** (die neueste Version).
+3. Auf dieser Seite nach unten scrollen bis zum Bereich **„Assets“**.
+   Falls dort nur eine Zahl steht (z. B. „Assets 3“), einmal darauf klicken, damit die Liste aufklappt.
+4. Auf die Datei **`RaumfeldRemote-Setup-…exe`** klicken (z. B. `RaumfeldRemote-Setup-0.16.1.exe`).
+   Der Download startet.
+   - ⚠️ **Nicht** „Source code (zip)“ oder „Source code (tar.gz)“ nehmen – das ist der Programmcode, kein Installer.
+   - Falls der Browser fragt, ob die Datei behalten werden soll: **„Behalten“** wählen
+     (in Edge über die drei Punkte neben dem Download).
+5. Die Datei liegt danach im Ordner **Downloads**.
+
+### Schritt 2: Installieren
+1. Im Ordner **Downloads** die Datei `RaumfeldRemote-Setup-…exe` doppelt anklicken.
+2. Windows fragt **„Möchten Sie zulassen, dass durch diese App Änderungen an Ihrem Gerät vorgenommen werden?“** → **Ja**.
+   (Fragt Windows nach einem Administrator-Kennwort, dieses eingeben.)
+3. Erscheint eine blaue Meldung **„Der Computer wurde durch Windows geschützt“**: auf **„Weitere Informationen“**
+   und dann auf **„Trotzdem ausführen“** klicken. (Die Datei ist nicht digital signiert – das ist bei diesem Programm normal.)
+4. Der Installations-Assistent startet:
+   - **Zielordner:** einfach **Weiter** (Standard: `C:\Program Files\RaumfeldRemote`).
+   - **Port der Web-Oberfläche:** **8766** stehen lassen und **Weiter**. (Nur ändern, wenn die IT es sagt.)
+   - **Installieren** klicken und warten (ca. 1 Minute).
+   - Auf der letzten Seite den Haken bei **„Web-Oberfläche öffnen und Passwort festlegen“** gesetzt lassen und
+     **Fertigstellen** klicken.
+
+Der Installer richtet alles Nötige selbst ein: das Programm, einen Windows-Dienst (startet automatisch mit dem
+Server), die Freigabe in der Windows-Firewall und einen Startmenü-Eintrag „Raumfeld Remote“.
+
+### Schritt 3: Gemeinsames Passwort festlegen
+1. Nach der Installation öffnet sich im Browser die Seite **„Raumfeld Remote einrichten“**.
+   (Falls nicht: im Startmenü **„Raumfeld Remote“** anklicken oder im Browser `http://localhost:8766` eingeben.)
+2. Ein **Passwort** ausdenken (mindestens 8 Zeichen), zweimal eingeben und **Speichern** klicken.
+   Mit diesem Passwort melden sich später **alle** im Büro an.
+3. Danach erscheint die Bedienoberfläche.
+
+Hinweis: Das Passwort lässt sich aus Sicherheitsgründen nur **direkt am Server** zum ersten Mal festlegen.
+
+### Schritt 4: Lautsprecher finden
+1. Oben in der Oberfläche auf **🔍 Suchen** klicken und kurz warten.
+2. Danach die Liste links daneben aufklappen – dort sollten die Lautsprecher stehen (z. B. „Speaker Büro“).
+3. **Stehen die Lautsprecher nicht in der Liste**, weil sie in einem anderen Netz hängen (z. B. über VPN):
+   - Unten **⚙ Einstellungen** aufklappen → bei **„Weitere Netze für die Suche“** das Netz der Lautsprecher eintragen,
+     z. B. `192.168.20.0/24` → **Einstellungen speichern**. Die Suche startet dann von selbst.
+   - Hilft das nicht: unter **⚙ Einstellungen → „Gerät per URL hinzufügen“** die Geräte-Adresse der Box eintragen
+     (sieht etwa so aus: `http://192.168.20.145:54631/….xml`; die IT kennt sie bzw. sie steht im Protokoll).
+4. **Falsche Geräte in der Liste** (z. B. ein Fernseher): das Gerät auswählen und auf **🚫** neben „Suchen“ klicken.
+   Es verschwindet für alle aus der Liste (rückgängig unter ⚙ Einstellungen → „Ausgeblendete Geräte“).
+
+### Schritt 5: Optional einstellen
+Alles unten auf der Seite, gilt für alle:
+- **⚙ Einstellungen → Ruhezeiten:** z. B. Montag bis Freitag 21:00–07:00 – dann wird laufende Musik automatisch
+  gestoppt und Abspielen gesperrt. **+ Ruhezeit hinzufügen**, Tage anhaken, Zeiten eintragen, **Einstellungen speichern**.
+- **🔑 Konten:** Anmeldung bei YouTube, Spotify und Tidal (nur nötig, wenn ihr eigene Playlists/Konten nutzen wollt).
+  Siehe [Konten einrichten](#konten-einrichten-spotify-tidal-youtube).
+
+### Schritt 6: Adresse an die Kolleginnen und Kollegen geben
+Alle anderen öffnen im Browser: **`http://SERVERNAME:8766`**
+- `SERVERNAME` durch den Namen des Servers ersetzen. Den Namen findest du am Server unter
+  **Start → Einstellungen → System → Info → Gerätename** (z. B. `TS01` → Adresse `http://TS01:8766`).
+- Funktioniert der Name nicht, geht auch die IP-Adresse des Servers, z. B. `http://192.168.10.19:8766`.
+- Tipp: Die Adresse als **Lesezeichen** speichern lassen. Dazu das Passwort aus Schritt 3 weitergeben.
+
+### Später: Update auf eine neue Version
+Genau wie Schritt 1 und 2: die neueste `RaumfeldRemote-Setup-…exe` herunterladen und ausführen.
+Einstellungen, Passwort, Lautsprecher und Konten **bleiben erhalten**. Die Seite im Browser zeigt danach sofort die
+neue Version (die Versionsnummer steht oben neben dem Titel).
+
+### Deinstallieren
+**Start → Einstellungen → Apps → Installierte Apps → „Raumfeld Remote“ → Deinstallieren.**
+Die Einstellungen in `C:\ProgramData\RaumfeldRemote` bleiben dabei erhalten (für eine spätere Neuinstallation).
+
+---
+
+## Teil 2: Bedienung im Browser (für alle)
+
+### Anmelden
+1. Im Browser die Adresse öffnen, die du von der IT bekommen hast (z. B. `http://TS01:8766`).
+2. Das gemeinsame **Passwort** eingeben → **Anmelden**. Der Browser bleibt 30 Tage angemeldet.
+
+### Musik abspielen (YouTube / YouTube Music)
+1. Oben in der Liste den **Lautsprecher** wählen.
+2. Bei YouTube oder YouTube Music das gewünschte Lied oder die Playlist öffnen und die **Adresse aus der Adresszeile
+   kopieren** (z. B. `https://music.youtube.com/watch?v=…`). Alternativ einfach einen **Suchbegriff** eintippen,
+   z. B. „Queen Bohemian Rhapsody“.
+3. Den Link bzw. Suchbegriff in das Feld **„Abspielen (YouTube / YouTube Music)“** einfügen und **▶ Abspielen** klicken.
+4. Kurz warten: Zuerst steht dort **„⏳ Titel wird vorbereitet …“** (ca. 10 Sekunden), dann **„Box startet …“**,
+   dann läuft die Musik. Bitte in dieser Zeit **nicht** auf ⏭ drücken – sonst beginnt das Warten von vorn.
+- **Nur diesen Titel:** Bei einem Link aus einer Playlist nur das eine Lied spielen.
+- **Zufällige Reihenfolge:** Playlist gemischt abspielen.
+- **☆ Als Favorit:** Speichert den Link als Knopf zum schnellen Wiederabspielen (für alle sichtbar).
+
+### Was die Anzeige bedeutet
+Unter dem Titel steht ein farbiger Punkt:
+- 🟢 **grün, pulsierend – „Box spielt · Daten fließen“:** alles in Ordnung.
+- ⚪ **grau – „Titel wird vorbereitet“ / „Box startet“:** bitte kurz warten.
+- 🟡 **gelb:** es gibt ein Problem (z. B. „Lautsprecher antwortet nicht“) – siehe [Hilfe bei Problemen](#hilfe-bei-problemen).
+
+Der blaue **Balken** zeigt, wie weit das Lied ist (z. B. `1:23 / 3:45`).
+Läuft Musik aus der Raumfeld-App, zeigt die Seite das ebenfalls an (mit „andere Quelle“).
+
+### Steuern
+- **⏮ ⏯ ⏹ ⏭:** zurück, Pause/Weiter, Stopp, nächstes Lied.
+- **Lautstärke:** mit dem Schieberegler.
+- **Warteschlange:** Klick auf einen Titel springt direkt dorthin.
+- Alle sehen dasselbe: Was eine Person startet, sehen und steuern alle anderen auch.
+- Während einer **Ruhezeit** ist Abspielen gesperrt (oben erscheint ein Hinweis).
+
+### Spotify und Tidal
+Sind die Konten eingerichtet (siehe Teil 1, Schritt 5), gibt es eigene Bereiche **Spotify** und **Tidal**:
+Playlist auswählen (bei Tidal auch Suchbegriff oder Link möglich) → **▶ Abspielen**.
+
+---
+
+## Hilfe bei Problemen
+
+**Die Seite lässt sich nicht öffnen.**
+Adresse prüfen (`http://` am Anfang, `:8766` am Ende). Am Server prüfen, ob der Dienst läuft:
+Start → `services.msc` → „Raumfeld Remote“ → Status „Wird ausgeführt“ (sonst rechte Maustaste → **Starten**).
+
+**Der Lautsprecher fehlt in der Liste.**
+🔍 Suchen klicken und 10 Sekunden warten. Hilft das nicht: siehe Teil 1, Schritt 4.
+War die Box ausgeschaltet oder neu gestartet, findet das Programm sie meist bei der nächsten Suche von selbst wieder
+(das kann bis zu 30 Sekunden dauern).
+
+**Es ist nichts zu hören / der Punkt ist gelb.**
+1. Ist der richtige Lautsprecher gewählt? Ist die Lautstärke über 0?
+2. Ist gerade eine Ruhezeit?
+3. ⏹ Stopp und erneut ▶ Abspielen.
+4. Hilft das nicht: unten **📋 Protokoll** aufklappen und die letzten Zeilen (oder einen Screenshot) an die IT schicken.
+
+**Passwort vergessen.** Siehe [Für Administratoren](#passwort-vergessen).
+
+---
+
+## Für Administratoren: technische Details
+
+### Was der Installer einrichtet
+- Programm in `C:\Program Files\RaumfeldRemote` inkl. `yt-dlp`, `ffmpeg`, `deno`
+- Windows-Dienst **„Raumfeld Remote“** (WinSW, Konto SYSTEM, Autostart, Neustart bei Absturz)
+- Firewall-Regel **„Raumfeld Remote Dienst“** für das Programm (eingehend, Profile Domäne/Privat) – gilt für
+  Web-Oberfläche, Stream an die Lautsprecher (TCP 8765) und die Antworten der Lautsprecher bei der Suche
+- Datenordner `C:\ProgramData\RaumfeldRemote` (nur SYSTEM und Administratoren): `dienst.json` (Einstellungen,
+  Passwort-Hash), `cookies.txt`, `spotify_token.json`, `tidal_sitzung.json`, `stream.log` (Protokoll), `logs\`
+- Startmenü-Eintrag „Raumfeld Remote“ für alle Benutzer
+- `yt-dlp` wird beim Start des Dienstes und danach täglich automatisch aktualisiert
+
+**Lautlos installieren** (Softwareverteilung): `RaumfeldRemote-Setup-x.y.z.exe /VERYSILENT /SUPPRESSMSGBOXES`
+(anderer Port: zusätzlich `/WEBPORT=9000`).
+
+Wichtig: **nicht** den Quellcode-Download mit `installieren.bat`/`start.bat` verwenden – das ist die alte
+Einzelplatz-Variante (siehe unten) und richtet keinen Dienst ein.
+
+### Port ändern
+**⚙ Einstellungen → Ports** → speichern → **Dienst jetzt neu starten**. Nach ca. 15 Sekunden springt die Seite auf den
+neuen Port; die Startmenü-Verknüpfung passt sich an. Die Firewall-Regel gilt für das Programm, also auch für neue Ports.
+
+### Lautsprecher in anderen Netzen (VPN/Router)
+- Die normale Suche (SSDP-Multicast) erreicht nur das eigene Netz. Für weitere Netze (⚙ Einstellungen → Netzwerk)
+  fragt der Dienst jede Adresse einzeln an. Im Protokoll steht, wie viele Adressen angefragt wurden und welche
+  geantwortet haben. Raumfeld-Boxen haben im bisherigen Test über VPN **nicht** darauf geantwortet.
+- Deshalb merkt sich der Dienst jedes gefundene oder per URL eingetragene Gerät und fragt es bei jeder Suche direkt ab.
+  Beim ersten Start übernimmt er auch die Geräte, die sich die Einzelplatz-Variante gemerkt hat.
+- Raumfeld-Boxen wechseln nach einem Neustart offenbar den Port ihrer Geräte-Adresse. Antwortet eine gemerkte Box
+  nicht mehr, sucht der Dienst sie am selben Rechner unter neuem Port (Ports 49152–65535, bis ca. 30 s) und trägt die
+  neue Adresse automatisch ein.
+
+### Konten einrichten (Spotify, Tidal, YouTube)
+Alle unter **🔑 Konten** in der Web-Oberfläche; jeweils **ein gemeinsames Konto für alle**, der Zugang bleibt gespeichert.
+
+**YouTube** (optional, z. B. für eigene Playlists): eine `cookies.txt` (Netscape-Format, z. B. mit der
+Browser-Erweiterung „Get cookies.txt LOCALLY“ exportiert) hochladen.
+
+**Spotify:**
+1. Auf [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) eine App anlegen, als Redirect-URI
+   `http://127.0.0.1:8888/callback` eintragen, die **Client-ID** kopieren.
+2. 🔑 Konten → **Spotify**: Client-ID speichern, **„Bei Spotify anmelden“**.
+3. Nach der Anmeldung zeigt der Browser „Seite nicht erreichbar“ (`127.0.0.1:8888`) – das ist richtig. Die komplette
+   Adresse aus der Adresszeile kopieren, einfügen, **„Anmeldung abschließen“**.
+4. Abspielen: **auf dem Raumfeld-Lautsprecher** (Titelnamen von Spotify, Ton über die YouTube-Suche – Spotify-Ton
+   ist kopiergeschützt) oder per **Spotify Connect** (Spotify spielt selbst, nach Kenntnisstand Premium nötig).
+
+**Tidal** (Tidal-Abo nötig):
+1. 🔑 Konten → **Tidal** → **„Bei Tidal anmelden“**. Es öffnet sich `link.tidal.com` mit einem Code (geht auch am
+   Handy): bei Tidal anmelden und bestätigen. Die Web-Oberfläche merkt die Anmeldung von selbst.
+2. Der Ton kommt **direkt von Tidal** (FLAC oder AAC, an die Boxen als MP3).
+3. **Wichtig:** Genutzt wird die **inoffizielle** Tidal-Schnittstelle (Bibliothek `tidalapi`). Sie kann sich jederzeit
+   ändern, und die Nutzung verstößt vermutlich gegen Tidals Nutzungsbedingungen. Mit einem echten Konto noch
+   **nicht getestet**.
+
+Ruhezeiten gelten auch für Spotify (Connect wird pausiert), Tidal und Wiedergaben aus der Raumfeld-App.
+
+### Passwort vergessen
+Als Administrator `C:\ProgramData\RaumfeldRemote\dienst.json` öffnen, den Wert `passwort_hash` leeren (`""`),
+Dienst neu starten (`services.msc` → „Raumfeld Remote“ → Neu starten) und am Server `http://localhost:8766`
+öffnen – dort ein neues Passwort festlegen.
+
+### Wo kommt die Setup-EXE her? (selbst bauen)
 Normalerweise nicht nötig. Die Setup-EXE wird von GitHub Actions (Workflow **Windows-Build**, Job `dienst-installer`,
 Datei `.github/workflows/windows-build.yml`) auf einem Windows-Rechner gebaut, dort probehalber installiert, geprüft
-und wieder deinstalliert. Wo du sie danach findest:
-- **Stand auf `main`** → Release `vX.Y.Z` unter **Releases** (siehe oben).
+und wieder deinstalliert.
+- **Stand auf `main`** → Release `vX.Y.Z` unter **Releases** (siehe Teil 1, Schritt 1).
 - **Jeder andere Lauf** (z. B. ein Pull Request) → Reiter **Actions** → Lauf anklicken → unten bei **Artifacts**
   die Datei **RaumfeldRemote-Setup** herunterladen (Zip mit der Setup-EXE, Anmeldung bei GitHub nötig).
 - **Neu bauen ohne Code-Änderung**: **Actions** → **Windows-Build** → **Run workflow**.
@@ -68,68 +238,21 @@ Lokal unter Windows bauen (dieselben Schritte wie im Workflow; lokal so noch nic
    - [WinSW-x64.exe v2.12.0](https://github.com/winsw/winsw/releases/tag/v2.12.0) als `paket_dienst\RaumfeldRemote-Dienst.exe` speichern
    - In `paket_dienst\tools\`: `yt-dlp.exe`, `ffmpeg.exe`, `ffprobe.exe`, `deno.exe`
 5. Installer erzeugen (Version wie in `raumfeld_remote/__init__.py`):
-   `"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=0.16.0 installer\raumfeld_remote.iss`
-6. Ergebnis: `dist_installer\RaumfeldRemote-Setup-0.16.0.exe`
+   `"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=0.16.1 installer\raumfeld_remote.iss`
+6. Ergebnis: `dist_installer\RaumfeldRemote-Setup-0.16.1.exe`
 
-**Funktionen der Web-Oberfläche:**
-- Anmeldung mit einem gemeinsamen Passwort (30 Tage angemeldet bleiben; Sperre nach 5 Fehlversuchen für 10 Minuten)
-- Lautsprecher wählen, Lautstärke, Abspielen (Link, Playlist, Suchbegriff), ⏮ ⏯ ⏹ ⏭, Favoriten
-- **Was läuft gerade:** Titel, Interpret, Album, Cover und Fortschritt – auch wenn die Musik aus der Raumfeld-App kommt;
-  ⏮ ⏯ ⏹ ⏭ steuern dann direkt die Box. Ruhezeiten stoppen auch solche Wiedergaben.
-- **Kontrollanzeige:** grüner, pulsierender Punkt = Box spielt und Daten fließen (mit übertragener Menge);
-  gelb = Problem (Box antwortet nicht, keine Daten seit 15 s, Box startet nicht). Fortschrittsbalken mit Titellänge.
-- **Geräte ausblenden:** 🚫 neben „Suchen“ blendet das gewählte Gerät (z. B. einen Fernseher) für alle aus;
-  rückgängig unter ⚙ Einstellungen → Ausgeblendete Geräte.
-- **Alle sehen dasselbe**: pro Lautsprecher genau eine Wiedergabe und Warteschlange (Klick auf einen Titel springt dorthin);
-  mehrere Lautsprecher können gleichzeitig Verschiedenes spielen
-- **Ruhezeiten**: z. B. Mo–Fr 21:00–07:00 – laufende Musik wird automatisch gestoppt, Abspielen ist gesperrt
-- Einstellungen gelten für alle; Protokoll zum Aufklappen
-- `yt-dlp` wird beim Start des Dienstes und danach täglich automatisch aktualisiert
-
-**Daten und Protokolle:** `C:\ProgramData\RaumfeldRemote` – `dienst.json` (Einstellungen, Passwort-Hash),
-`cookies.txt` (YouTube-Anmeldung), `stream.log` (Protokoll), `logs\` (Ausgabe des Dienstes).
-Beim Deinstallieren bleibt dieser Ordner erhalten.
-
-**Passwort vergessen?** Als Administrator in `dienst.json` den Wert `passwort_hash` leeren (`""`), Dienst neu starten
-(`services.msc` → „Raumfeld Remote“) und am Server `http://localhost:8766` (bzw. deinen Port) öffnen.
-
-**Spotify in der Web-Oberfläche** (ein gemeinsames Konto für alle):
-1. Auf [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) eine App anlegen, als Redirect-URI
-   `http://127.0.0.1:8888/callback` eintragen, die **Client-ID** kopieren.
-2. Web-Oberfläche → 🔑 Konten → **Spotify**: Client-ID speichern, **„Bei Spotify anmelden“**.
-3. Nach der Anmeldung zeigt der Browser „Seite nicht erreichbar“ (`127.0.0.1:8888`) – das ist richtig. Die komplette
-   Adresse aus der Adresszeile kopieren, einfügen, **„Anmeldung abschließen“**.
-4. Karte **Spotify**: Playlist wählen und abspielen –
-   - **auf dem Raumfeld-Lautsprecher**: Titelnamen kommen von Spotify, das Audio über die YouTube-Suche
-     (Spotify-Audio selbst ist kopiergeschützt); landet in der normalen Warteschlange
-   - **Spotify Connect**: Spotify spielt selbst auf einem Spotify-Gerät (nach Kenntnisstand Premium nötig)
-- Ruhezeiten gelten auch für Spotify (Connect wird pausiert).
-- Das Token liegt in `C:\ProgramData\RaumfeldRemote\spotify_token.json` (nur Admins/SYSTEM).
-
-**Tidal in der Web-Oberfläche** (ein gemeinsames Konto für alle, Tidal-Abo nötig):
-1. 🔑 Konten → **Tidal** → **„Bei Tidal anmelden“**. Es öffnet sich `link.tidal.com` mit einem Code (geht auch am Handy):
-   bei Tidal anmelden und bestätigen. Die Web-Oberfläche merkt die Anmeldung von selbst.
-2. Karte **Tidal**: Playlist wählen (inkl. „Meine Titel“) **oder** Interpret, Titel bzw. Tidal-Link eingeben
-   (Playlist, Album, Titel, Interpret) → **▶ Abspielen**. Der Ton kommt **direkt von Tidal** (nicht über YouTube)
-   und landet in der normalen Warteschlange des gewählten Lautsprechers.
-3. Qualität der Quelle: verlustfrei (FLAC) oder AAC 320 kbit/s. An die Boxen geht wie immer MP3 (Bitrate siehe Einstellungen).
-- **Wichtig:** Genutzt wird die **inoffizielle** Tidal-Schnittstelle (Bibliothek `tidalapi`). Sie kann sich jederzeit
-  ändern, und die Nutzung verstößt vermutlich gegen Tidals Nutzungsbedingungen. Mit einem echten Konto noch **nicht getestet**.
-- Ruhezeiten gelten auch für Tidal. Der Zugang liegt in `C:\ProgramData\RaumfeldRemote\tidal_sitzung.json` (nur Admins/SYSTEM).
-  Ein Passwort wird nicht gespeichert – Tidal lässt die Anmeldung nur über die eigene Seite zu.
-
-## Projektstand
+### Projektstand
 - **Desktop-Programm:** unter Windows mit echten Raumfeld-Boxen über VPN getestet – Suche, Lautstärke und Wiedergabe
   laufen (seit 0.7.0 mit `deno` für YouTube).
-- **Zentraler Dienst / Web-Oberfläche:** Installer, Dienst und Web-Oberfläche werden bei jedem Build automatisch auf
-  einem Windows-Rechner installiert und geprüft. Auf Windows Server 2025 mit echten Boxen und mit einem echten
-  Spotify-Konto **noch nicht getestet**.
+- **Zentraler Dienst / Web-Oberfläche:** im Büro auf dem Terminalserver mit echten Boxen im Einsatz (Wiedergabe von
+  YouTube, Fortschritt, Kontrollanzeige). Installer, Dienst und Web-Oberfläche werden zusätzlich bei jedem Build
+  automatisch auf einem Windows-Rechner installiert und geprüft. Mit echtem Spotify- bzw. Tidal-Konto **noch nicht getestet**.
 - Details und offene Punkte: [HANDOVER.md](HANDOVER.md).
 
 ---
 
 # Einzelplatz-Variante (Desktop-Programm)
-Für einen einzelnen PC. Fürs Büro mit mehreren Benutzern bitte die **Büro-Installation** oben verwenden.
+Für einen einzelnen PC. Fürs Büro mit mehreren Benutzern bitte die Anleitung oben ([Teil 1](#teil-1-einrichten-auf-dem-server-einmalig-durch-die-it)) verwenden.
 
 ## Funktionen
 - Lautsprecher im Netzwerk **suchen** (SSDP), Auswahl per Klick, manuelles Hinzufügen per URL

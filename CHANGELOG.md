@@ -3,6 +3,16 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.16.1 – 03.12.2026
+### Geändert
+- **README neu gegliedert** für Einsteiger: Teil 1 „Einrichten auf dem Server“ Schritt für Schritt (Setup-Datei bei
+  GitHub finden und herunterladen, Windows-Warnungen, Installations-Assistent, Passwort, Lautsprecher, Adresse
+  weitergeben, Update), Teil 2 „Bedienung im Browser“, „Hilfe bei Problemen“; Technisches gesammelt im Abschnitt
+  „Für Administratoren“
+### Behoben
+- Browser zeigten nach einem Update teils noch die alte Oberfläche: Seiten und API-Antworten werden jetzt nicht mehr
+  zwischengespeichert (`Cache-Control: no-store`)
+
 ## 0.16.0 – 03.12.2026
 ### Hinzugefügt
 - **Geräte ausblenden:** Knopf 🚫 neben „Suchen“; ausgeblendete Geräte (erkannt an ihrer UPnP-Kennung, auch nach
