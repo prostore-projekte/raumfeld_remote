@@ -1,6 +1,6 @@
 # Handover – Raumfeld Remote
 
-Stand: 20.11.2026 · Version 0.15.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
+Stand: 03.12.2026 · Version 0.16.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
 
 **Kurz:** Zwei Varianten – Desktop-Programm (Einzelplatz, funktioniert bei Sascha) und **zentraler Dienst mit
 Web-Oberfläche + Installer** fürs Büro (Hauptweg, Abschnitt 7a; auf dem Terminalserver noch nicht installiert).
@@ -191,6 +191,12 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
   die den Stream wirklich abruft. **Ungeprüft:** ob Raumfeld den Stream gleichmäßig liest (sonst „keine Daten“-Warnung
   trotz Wiedergabe, falls die Box stark puffert).
 
+- 0.16.0 (Sascha 03.12.: „Fortschrittsbalken läuft weiterhin nicht“, Wunsch: Geräte ausschließen):
+  Fortschritt bei eigenen Streams immer aus eigener Messung (Box-Werte nur bei sich bewegender Position) – Ursache
+  **vermutet** (Box meldet Länge, aber Position 0). Diagnosezeile „<Box> meldet: Position … Länge …“ je Titel im
+  Protokoll → beim nächsten Fehlerbericht prüfen. Ausblenden: `ausgeblendete_boxen` (Kennung = UDN, sonst Host+Pfad;
+  `Renderer.udn/kennung`), Filter in `_suchen`, API `/api/box/ausblenden|einblenden`. Getestet mit simulierten Geräten.
+
 ## 8. Offene Punkte / nächste Schritte
 1. **0.11.1 installieren** und prüfen: Protokoll „… Gerät(e) aus der Einzelplatz-Variante übernommen“ und Boxen
    im Netz 192.168.20.0/24 sichtbar? Sonst Geräte-URL der Box (Desktop-Programm/Einstellungen) unter „Gerät per URL
@@ -240,3 +246,4 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
 | 20.11.2026 | 0.14.0 | „Was läuft gerade“ (GetPositionInfo/DIDL), Steuerung fremder Wiedergabe, Ruhezeit stoppt alles |
 | 20.11.2026 | 0.14.1 | Erster Titel früher vorbereitet, nächster parallel, Anzeige „wird vorbereitet“ |
 | 20.11.2026 | 0.15.0 | Kontrollanzeige (Box spielt/Daten fließen), Fortschritt eigener Streams, UTF-8-Titel |
+| 03.12.2026 | 0.16.0 | Geräte ausblenden, Fortschritt aus eigener Messung, Diagnose Box-Position |

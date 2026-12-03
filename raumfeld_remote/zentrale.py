@@ -61,6 +61,9 @@ STANDARD: dict = {
     # VPN/Router, in denen die SSDP-Suche keine Antwort bekommt.
     "bekannte_boxen": [],
     "alte_geraete_geprueft": False,   # Uebernahme aus der Einzelplatz-Variante schon erfolgt?
+    # Ausgeblendete Geraete (z. B. Fernseher), die nicht in der Lautsprecherliste erscheinen sollen:
+    # Liste aus {"kennung": UDN bzw. Host+Pfad, "name": Anzeigename}
+    "ausgeblendete_boxen": [],
     "favoriten": [],            # Liste aus {"name": ..., "url": ...}
     # Ruhezeiten: Liste aus {"tage": [0..6] (0 = Montag), "von": "HH:MM", "bis": "HH:MM"}
     # "bis" vor "von" bedeutet: ueber Mitternacht (z. B. 21:00 bis 07:00)
@@ -311,7 +314,13 @@ class Zentrale:
                                        zusatz_netze=self.einst["such_netze"],
                                        bekannte_urls=bekannte)
             gefunden += self._ports_neu_suchen(bekannte, gefunden)
+            # Ausgeblendete Geraete herausfiltern (erkannt an der Geraete-Kennung, nicht an der URL)
+            ausgeblendet = {e["kennung"] for e in self.einst["ausgeblendete_boxen"]}
+            weg = [r for r in gefunden if r.kennung in ausgeblendet]
+            gefunden = [r for r in gefunden if r.kennung not in ausgeblendet]
             with self._sperre:
+                for r in weg:
+                    self.boxen.pop(r.location, None)
                 for r in gefunden:
                     if r.location in self.boxen:
                         self.boxen[r.location].renderer = r   # Daten auffrischen
@@ -384,11 +393,44 @@ class Zentrale:
                         del self.boxen[alt]
         return neu
 
+    def box_ausblenden(self, location: str, wer: str) -> str:
+        """
+        Blendet ein Geraet dauerhaft aus der Lautsprecherliste aus (z. B. einen Fernseher).
+        Laufende Wiedergabe darauf wird gestoppt; gemerkte/eingetragene URLs werden entfernt.
+        Rueckgabe: Name des Geraets.
+        """
+        box = self._box(location)
+        if box.wiedergabe and box.wiedergabe.laeuft:
+            box.wiedergabe.beenden()
+        r = box.renderer
+        liste = [e for e in self.einst["ausgeblendete_boxen"] if e["kennung"] != r.kennung]
+        self.einst.setzen(
+            ausgeblendete_boxen=liste + [{"kennung": r.kennung, "name": f"{r.name} ({r.host})"}],
+            bekannte_boxen=[u for u in self.einst["bekannte_boxen"] if u != location],
+            manuelle_boxen=[u for u in self.einst["manuelle_boxen"] if u != location])
+        with self._sperre:
+            self.boxen.pop(location, None)
+        protokoll(f"{wer}: Gerät ausgeblendet: {r.name} ({r.host})")
+        return r.name
+
+    def box_einblenden(self, kennung: str, wer: str) -> None:
+        """Hebt das Ausblenden auf; das Geraet erscheint bei der naechsten Suche wieder."""
+        liste = self.einst["ausgeblendete_boxen"]
+        neu = [e for e in liste if e["kennung"] != kennung]
+        if len(neu) == len(liste):
+            raise ValueError("Dieses Gerät ist nicht ausgeblendet.")
+        self.einst.setzen(ausgeblendete_boxen=neu)
+        protokoll(f"{wer}: Gerät wieder eingeblendet ({kennung}).")
+        self.suchen_im_hintergrund()
+
     def box_hinzufuegen(self, url: str) -> str:
         """Geraet per URL hinzufuegen und dauerhaft merken. Rueckgabe: Name."""
         r = renderer_laden(url)
         if r is None:
             raise ValueError("Unter dieser URL wurde kein nutzbares Gerät gefunden.")
+        # Bewusst hinzugefuegt -> ein frueheres Ausblenden aufheben
+        self.einst.setzen(ausgeblendete_boxen=[e for e in self.einst["ausgeblendete_boxen"]
+                                               if e["kennung"] != r.kennung])
         liste = self.einst["manuelle_boxen"]
         if url not in liste:
             self.einst.setzen(manuelle_boxen=liste + [url])

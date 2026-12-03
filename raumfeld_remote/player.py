@@ -17,7 +17,7 @@ from typing import Callable
 from .quellen import Titel
 from .protokoll import protokoll
 from .stream_server import StreamServer
-from .upnp import Renderer, avt, baue_didl, hole_zustand
+from .upnp import Renderer, avt, baue_didl, hole_wiedergabe_info, hole_zustand
 
 
 class Wiedergabe:
@@ -206,6 +206,15 @@ class Wiedergabe:
         if natuerliches_ende and not self._ende:
             self.bei_ende()
 
+    def _box_werte_protokollieren(self) -> None:
+        """Diagnose: einmal pro Titel ins Protokoll, welche Position/Laenge die Box selbst meldet."""
+        try:
+            info = hole_wiedergabe_info(self.renderer)
+            protokoll(f"  {self.renderer.name} meldet: Position {info.get('position')} s, "
+                      f"Länge {info.get('dauer')} s, Titel „{info.get('titel') or '–'}“")
+        except (RuntimeError, OSError):
+            pass   # nur Diagnose
+
     def _abruf_pruefen(self, nummer: str, url: str, sekunden: float = 10.0) -> None:
         """
         Prueft nach einigen Sekunden, ob der Lautsprecher den Stream wirklich
@@ -249,6 +258,7 @@ class Wiedergabe:
                 gestartet = True
                 if self._titel_seit is None:
                     self._titel_seit = time.monotonic()   # ab jetzt laeuft der Titel hoerbar
+                    self._box_werte_protokollieren()
             elif gestartet and zustand in ("STOPPED", "NO_MEDIA_PRESENT"):
                 return "ende"
             elif not gestartet and time.monotonic() - beginn > start_timeout:

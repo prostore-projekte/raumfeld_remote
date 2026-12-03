@@ -211,6 +211,18 @@ def app_erzeugen(zentrale: Zentrale) -> Flask:
         name = zentrale.box_hinzufuegen(str(daten().get("url", "")).strip())
         return jsonify(meldung=f"„{name}“ hinzugefügt.")
 
+    @app.post("/api/box/ausblenden")
+    @api
+    def api_box_ausblenden():
+        name = zentrale.box_ausblenden(str(daten().get("box", "")), wer())
+        return jsonify(meldung=f"„{name}“ ausgeblendet – unter ⚙ Einstellungen wieder einblendbar.")
+
+    @app.post("/api/box/einblenden")
+    @api
+    def api_box_einblenden():
+        zentrale.box_einblenden(str(daten().get("kennung", "")), wer())
+        return jsonify(meldung="Wieder eingeblendet – erscheint nach der Suche in der Liste.")
+
     @app.get("/api/lautstaerke")
     @api
     def api_lautstaerke_lesen():
