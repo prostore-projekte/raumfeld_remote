@@ -94,6 +94,17 @@ def app_erzeugen(zentrale: Zentrale) -> Flask:
         MAX_CONTENT_LENGTH=2 * 1024 * 1024,          # z. B. cookies.txt-Upload
     )
     puffer = ProtokollPuffer()
+
+    @app.after_request
+    def nicht_zwischenspeichern(antwort):
+        """
+        Seiten (HTML) und API-Antworten nicht im Browser zwischenspeichern: Nach einem Update
+        sieht jeder sofort die neue Oberflaeche, ohne Strg+F5. Bilder o. Ae. gibt es nicht.
+        """
+        if antwort.mimetype in ("text/html", "application/json"):
+            antwort.headers["Cache-Control"] = "no-store, max-age=0"
+            antwort.headers["Pragma"] = "no-cache"   # fuer sehr alte Browser/Proxys
+        return antwort
     fehlversuche: dict[str, list[float]] = collections.defaultdict(list)
 
     def wer() -> str:

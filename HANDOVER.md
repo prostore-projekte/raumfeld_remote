@@ -1,6 +1,6 @@
 # Handover – Raumfeld Remote
 
-Stand: 03.12.2026 · Version 0.16.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
+Stand: 03.12.2026 · Version 0.16.1 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
 
 **Kurz:** Zwei Varianten – Desktop-Programm (Einzelplatz, funktioniert bei Sascha) und **zentraler Dienst mit
 Web-Oberfläche + Installer** fürs Büro (Hauptweg, Abschnitt 7a; auf dem Terminalserver noch nicht installiert).
@@ -197,6 +197,11 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
   Protokoll → beim nächsten Fehlerbericht prüfen. Ausblenden: `ausgeblendete_boxen` (Kennung = UDN, sonst Host+Pfad;
   `Renderer.udn/kennung`), Filter in `_suchen`, API `/api/box/ausblenden|einblenden`. Getestet mit simulierten Geräten.
 
+- Sascha 03.12.: Fortschritt lief „auf einmal doch“ mit 0.15.0 – Ursache unklar (Vermutung: Browser-Cache der alten
+  Oberfläche oder Titel ohne Längenangabe). 0.16.1: `Cache-Control: no-store` für HTML/JSON (`web.py`,
+  `nicht_zwischenspeichern`). README auf Wunsch für weniger technische Kolleginnen und Kollegen umgeschrieben
+  (Teil 1 Server-Einrichtung, Teil 2 Bedienung, Hilfe, Admin-Details).
+
 ## 8. Offene Punkte / nächste Schritte
 1. **0.11.1 installieren** und prüfen: Protokoll „… Gerät(e) aus der Einzelplatz-Variante übernommen“ und Boxen
    im Netz 192.168.20.0/24 sichtbar? Sonst Geräte-URL der Box (Desktop-Programm/Einstellungen) unter „Gerät per URL
@@ -247,3 +252,4 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
 | 20.11.2026 | 0.14.1 | Erster Titel früher vorbereitet, nächster parallel, Anzeige „wird vorbereitet“ |
 | 20.11.2026 | 0.15.0 | Kontrollanzeige (Box spielt/Daten fließen), Fortschritt eigener Streams, UTF-8-Titel |
 | 03.12.2026 | 0.16.0 | Geräte ausblenden, Fortschritt aus eigener Messung, Diagnose Box-Position |
+| 03.12.2026 | 0.16.1 | README für Einsteiger neu gegliedert, kein Browser-Cache für Seiten/API |
