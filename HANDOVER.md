@@ -1,6 +1,6 @@
 # Handover – Raumfeld Remote
 
-Stand: 03.12.2026 · Version 0.16.1 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
+Stand: 04.12.2026 · Version 0.16.1 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
 
 **Kurz:** Zwei Varianten – Desktop-Programm (Einzelplatz, funktioniert bei Sascha) und **zentraler Dienst mit
 Web-Oberfläche + Installer** fürs Büro (Hauptweg, Abschnitt 7a; auf dem Terminalserver noch nicht installiert).
@@ -216,7 +216,31 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
    Web-Oberfläche, beide Wiedergabewege testen.
 4. Danach entscheiden, ob Desktop-Variante/`start.bat` entfallen.
 5. Ideen (nicht beauftragt): Benutzerrollen (Admin-Passwort für Einstellungen), Lautstärke-Obergrenze,
-   Fortschrittsanzeige, Raumfeld-Zonen/Gruppen.
+   Raumfeld-Zonen/Gruppen (eine Fortschrittsanzeige gibt es seit 0.15.0).
+6. **Wünsche aus dem Chat vom 04.12.2026** (Abschnitt 8a): Programmsymbol, Titelbild bei YouTube-Streams,
+   Namensvorschlag für Favoriten, Fortschrittsbalken/Titelbild im Desktop-Programm.
+
+## 8a. Abgleich mit dem Chat im Projekt „Raumfeld Lautsprecher“ (04.12.2026)
+
+**Ursache „wir sind immer noch auf der alten Version“:** Im Chat entstand parallel eine **eigene ZIP-Linie 0.1.1–0.1.3**
+(`raumfeld_remote.zip`, nur lokal bei Sascha), gebaut **ohne Kenntnis dieses Repos** (damals 0.16.1). Sie darf **nicht**
+ins Repo zurückgespielt werden (Versionen und Dateien weichen stark ab: kein Dienst, keine Web-Oberfläche, kein Tidal).
+Das Repo ist maßgeblich. Nutzbar ist daraus nur, was unten als Wunsch steht.
+
+**Zugang:** Das Repo liegt unter **`prostore-projekte/raumfeld_remote`** (nicht `berion1982/…`, diese Adresse ist
+nicht erreichbar). Im Chat findet `list_repos` es (`can_push: true`), `add_repo` mit `access: "read"` erlaubt Klonen;
+Schreiben geht über `add_repo` mit `access: "push"` (Ergebnis dort nicht getestet).
+
+**Von Sascha gewünscht, im Repo noch nicht vorhanden** (Stand gegen `main` 242fc0f geprüft, nur per Code-Lesen):
+
+| Wunsch | Stand im Repo | Hinweis zur Umsetzung |
+|---|---|---|
+| **Programmsymbol** („schönes Symbol für die Seite“, gemeint vermutlich das Programm, nicht bestätigt) | fehlt überall: `gui.py`, `build_exe.bat`, `installer/raumfeld_remote.iss`, Web (Favicon) | Entwurf: weißer Lautsprecher mit drei Schallwellen auf blau-türkisem Diagonalverlauf (RGB 29,53,87 → 46,196,182), abgerundetes Quadrat. Erzeugt per Pillow + numpy als `.ico` (16–256 px) und `.png`; Generatorskript liegt nur im ZIP. Unter Windows setzt customtkinter das Symbol nach dem Start selbst zurück → nach ca. 250 ms ein zweites Mal setzen. PyInstaller: `--icon`, `--add-data "assets;assets"`; Inno Setup: `SetupIconFile`. |
+| **Titelbild („Briefmarke“, ca. 64 px) im Player-Panel** | Web: `#cover` (88 px) zeigt `albumArtURI` aus dem DIDL der Box (`upnp.py` ca. Z. 476). **Eigene Streams:** `baue_didl()` sendet kein Cover, `Titel` hat kein Bildfeld → bei YouTube vermutlich leer (aus dem Code abgeleitet, nicht getestet). Desktop (`gui.py`): kein Bild. | YouTube-Bild: `https://i.ytimg.com/vi/<id>/mqdefault.jpg` (gebräuchlich, nicht offiziell dokumentiert; Annahme: bleibt stabil), mittig quadratisch zuschneiden. Spotify: Albumcover aus `/me/player` (kleinstes Bild). Einfachste Lösung fürs Web: `albumArtURI` in `baue_didl()` mitschicken bzw. Bild-URL in `Titel` führen und im Status ausliefern. |
+| **Fortschrittsbalken im Desktop-Programm** | Web: vorhanden (0.15.0/0.16.0). `gui.py`: kein Balken. Ob der Web-Balken seit 0.16.0 bei Sascha läuft, ist **nicht bestätigt**. | Eigene Zeitmessung nur im Zustand PLAYING, Anzeige jede Sekunde; Box-Position nur nutzen, wenn sie sich bewegt (siehe 0.16.0). |
+| **Favoriten: Name vorschlagen** („Name der Playlist, sonst eigenen wählen“) | Web: `prompt()` mit `url.slice(0, 40)` als Vorgabe (`index.html`, `btnFavorit`). Desktop: leerer Dialog. | `yt-dlp --flat-playlist --playlist-items 1 --print "%(playlist_title)s\t%(title)s"`; Reihenfolge: Playlist-Name → Titel des ersten Videos → leer lassen und Nutzer wählen lassen (`NA` ignorieren). Suchbegriff bzw. Dateiname direkt übernehmen. Bei „Nur diesen Titel“ mit `--no-playlist`. **Annahme, ungetestet:** `playlist_title` kommt im Flat-Modus auch bei YT-Music-Playlists. Im Web braucht es dafür einen kleinen API-Endpunkt in `web.py`, im Dialog ein vorbelegtes Feld statt `prompt()`. |
+
+Nicht doppelt bauen: **Geräte ausblenden** (0.16.0) und **Fortschritt im Web** (0.15.0/0.16.0) gibt es im Repo bereits.
 
 ## 9. Arbeitsregeln des Nutzers (für Folgesitzungen)
 - Antworten auf Deutsch; bei Unsicherem das klar sagen, nichts erfinden, Annahmen kennzeichnen.
@@ -253,3 +277,4 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
 | 20.11.2026 | 0.15.0 | Kontrollanzeige (Box spielt/Daten fließen), Fortschritt eigener Streams, UTF-8-Titel |
 | 03.12.2026 | 0.16.0 | Geräte ausblenden, Fortschritt aus eigener Messung, Diagnose Box-Position |
 | 03.12.2026 | 0.16.1 | README für Einsteiger neu gegliedert, kein Browser-Cache für Seiten/API |
+| 04.12.2026 | 0.16.1 (unverändert) | Nur Handover: Abgleich mit der parallelen ZIP-Linie 0.1.x aus dem Chat, Zugang `prostore-projekte`, Wünsche (Abschnitt 8a) |
