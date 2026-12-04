@@ -229,7 +229,8 @@ Das Repo ist maßgeblich. Nutzbar ist daraus nur, was unten als Wunsch steht.
 
 **Zugang:** Das Repo liegt unter **`prostore-projekte/raumfeld_remote`** (nicht `berion1982/…`, diese Adresse ist
 nicht erreichbar). Im Chat findet `list_repos` es (`can_push: true`), `add_repo` mit `access: "read"` erlaubt Klonen;
-Schreiben geht über `add_repo` mit `access: "push"` (Ergebnis dort nicht getestet).
+Schreiben geht über `add_repo` mit `access: "push"` (am 04.12.2026 getestet: Push auf `claude/ecstatic-mayer-gfo8yn` und PR #26 haben geklappt).
+Praktisch: Vor dem Klonen `find . -maxdepth 1 -name '*:*'` ausführen. Belegt ein alter Ordner den vorgesehenen Pfad, in ein neues Verzeichnis klonen (nichts löschen). Pull Requests nur über die REST-API, z. B. `gh api repos/prostore-projekte/raumfeld_remote/pulls -f title=… -f head=… -f base=main -f body=…`; GraphQL (`gh pr list/create`) ist gesperrt.
 
 **Von Sascha gewünscht, im Repo noch nicht vorhanden** (Stand gegen `main` 242fc0f geprüft, nur per Code-Lesen):
 
@@ -250,6 +251,10 @@ Nicht doppelt bauen: **Geräte ausblenden** (0.16.0) und **Fortschritt im Web** 
 - Build-/Testausgaben filtern, keine kompletten Logs in den Kontext holen.
 - Nur lesen, was die Aufgabe braucht (erst `grep -n`, dann gezielt Abschnitt lesen).
 - Sanitizer-Builds nicht lokal bei jeder Änderung.
+- **Immer einen Pull Request nach `main` erstellen** (Sascha, 04.12.2026; steht auch in `CLAUDE.md`): Änderungen auf den
+  Branch committen, pushen und PR eröffnen bzw. den bestehenden PR des Branches aktualisieren. Nicht selbst mergen.
+- **Sascha hat Zugriff auf das komplette Repo erlaubt** (lesen und schreiben, 04.12.2026). Es liegt unter
+  `prostore-projekte/raumfeld_remote`.
 
 ## 10. Verlauf
 | Datum | Version | Schritt |
