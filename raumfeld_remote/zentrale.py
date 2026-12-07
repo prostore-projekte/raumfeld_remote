@@ -32,7 +32,7 @@ from pathlib import Path
 from .einstellungen import konfig_ordner
 from .player import Wiedergabe
 from .protokoll import protokoll
-from .quellen import KEIN_FENSTER, Titel, finde_programm, titel_liste_aufbauen
+from .quellen import KEIN_FENSTER, Titel, favorit_vorschlag, finde_programm, titel_liste_aufbauen
 from .spotify import Spotify, SpotifyFehler
 from .stream_server import StreamServer
 from .tidal import PRAEFIX as TIDAL_PRAEFIX
@@ -64,7 +64,7 @@ STANDARD: dict = {
     # Ausgeblendete Geraete (z. B. Fernseher), die nicht in der Lautsprecherliste erscheinen sollen:
     # Liste aus {"kennung": UDN bzw. Host+Pfad, "name": Anzeigename}
     "ausgeblendete_boxen": [],
-    "favoriten": [],            # Liste aus {"name": ..., "url": ...}
+    "favoriten": [],            # Liste aus {"name": ..., "url": ..., "bild": ... (optional)}
     # Ruhezeiten: Liste aus {"tage": [0..6] (0 = Montag), "von": "HH:MM", "bis": "HH:MM"}
     # "bis" vor "von" bedeutet: ueber Mitternacht (z. B. 21:00 bis 07:00)
     "ruhezeiten": [],
@@ -469,6 +469,10 @@ class Zentrale:
         datei = konfig_ordner() / "cookies.txt"
         return ["--cookies", str(datei)] if datei.is_file() else []
 
+    def favorit_vorschlag(self, eingabe: str, einzeln: bool) -> dict:
+        """Namens- und Bildvorschlag fuer einen neuen Favoriten (blockiert bis ca. 60 s)."""
+        return favorit_vorschlag(eingabe, self._cookie_args(), einzeln)
+
     def abspielen(self, location: str, eingabe: str, einzeln: bool, zufall: bool,
                   wer: str) -> str:
         """
@@ -823,8 +827,17 @@ class Zentrale:
             werte["tidal_qualitaet"] = neu["tidal_qualitaet"]
             self.tidal.qualitaet_setzen(neu["tidal_qualitaet"])
         if "favoriten" in neu:
-            werte["favoriten"] = [{"name": str(f["name"])[:100], "url": str(f["url"])[:1000]}
-                                  for f in neu["favoriten"] if f.get("url")]
+            favoriten = []
+            for f in neu["favoriten"]:
+                if not f.get("url"):
+                    continue
+                eintrag = {"name": str(f.get("name", ""))[:100], "url": str(f["url"])[:1000]}
+                # Vorschaubild ist optional und muss eine normale Web-Adresse sein
+                bild = str(f.get("bild") or "")
+                if bild.startswith(("http://", "https://")) and len(bild) <= 600:
+                    eintrag["bild"] = bild
+                favoriten.append(eintrag)
+            werte["favoriten"] = favoriten
         netze_neu = "such_netze" in werte and werte["such_netze"] != self.einst["such_netze"]
         self.einst.setzen(**werte)
         if netze_neu:

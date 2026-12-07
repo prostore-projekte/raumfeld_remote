@@ -255,6 +255,13 @@ def app_erzeugen(zentrale: Zentrale) -> Flask:
                                      bool(d.get("einzeln")), bool(d.get("zufall")), wer())
         return jsonify(meldung=meldung)
 
+    @app.post("/api/favorit/vorschlag")
+    @api
+    def api_favorit_vorschlag():
+        """Name und Vorschaubild fuer einen neuen Favoriten (aus Playlist/Titel/Suche)."""
+        d = daten()
+        return jsonify(zentrale.favorit_vorschlag(str(d.get("eingabe", "")), bool(d.get("einzeln"))))
+
     @app.post("/api/steuern")
     @api
     def api_steuern():

@@ -3,6 +3,19 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.17.0 – 07.12.2026
+### Hinzugefügt
+- **Favoriten mit Namensvorschlag und Vorschaubild** (Web-Oberfläche): „☆ Als Favorit“ sucht zuerst den Namen der
+  Playlist und ihr Bild (sonst Titel und Bild des ersten Videos, bei einem Suchbegriff der Suchbegriff selbst).
+  Der Name ist in einem Dialog vorbelegt und frei änderbar; findet sich nichts Sinnvolles, bleibt das Feld leer.
+  Favoriten zeigen ihr Bild als kleine Briefmarke (28 px); ältere Favoriten ohne Bild funktionieren unverändert
+- Neue API: `POST /api/favorit/vorschlag` (`quellen.favorit_vorschlag()`, nutzt `yt-dlp -J --flat-playlist`)
+### Hinweis
+- Das Bild wird vom Browser direkt von YouTube geladen (Adresse im Favoriten gespeichert, ohne Referrer). Ohne
+  Internet im Büro-PC bleibt es weg, der Favorit funktioniert trotzdem
+- Spotify- und Tidal-Links: kein Vorschlag (yt-dlp kennt sie nicht), Name wie bisher selbst wählen
+- Desktop-Programm (`gui.py`) noch ohne diese Funktion
+
 ## 0.16.1 – 03.12.2026
 ### Geändert
 - **README neu gegliedert** für Einsteiger: Teil 1 „Einrichten auf dem Server“ Schritt für Schritt (Setup-Datei bei
