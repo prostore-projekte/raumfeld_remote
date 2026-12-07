@@ -63,6 +63,11 @@
   .meldung.ok { color:var(--ok); }
   input[type=range] { width:100%; accent-color:var(--akzent); }
   ol.schlange { margin:0; padding-left:24px; max-height:260px; overflow:auto; }
+  /* kleine Kennzeichnung der Herkunft (Dienst) */
+  .quelle { display:inline-block; font-size:12px; line-height:1; padding:3px 8px; border-radius:10px;
+            border:1px solid var(--rand); color:var(--leise); margin:2px 0; }
+  h2 .quelle { font-weight:400; margin-left:6px; }
+  ol.schlange .quelle { margin-left:6px; padding:2px 6px; font-size:11px; font-weight:400; }
   ol.schlange li { cursor:pointer; padding:2px 0; }
   ol.schlange li.aktiv { font-weight:700; color:var(--akzent); }
   .favorit { display:inline-flex; border:1px solid var(--rand); border-radius:16px; overflow:hidden; margin:0 6px 6px 0; }
@@ -109,6 +114,7 @@
       <div class="wachsen">
         <div class="leise" id="status">Keine Wiedergabe</div>
         <div class="titel" id="titel"></div>
+        <div><span class="quelle" id="quelle" hidden></span></div>
         <div id="interpret"></div>
         <div class="leise" id="album"></div>
         <div class="lebenszeichen" id="lebenszeichen" hidden>
@@ -218,7 +224,7 @@
 
   <!-- ===== Warteschlange ===== -->
   <section class="karte">
-    <h2>Warteschlange</h2>
+    <h2>Warteschlange <span class="quelle" id="schlangeQuelle" hidden></span></h2>
     <ol class="schlange" id="schlange"></ol>
     <div class="leise" id="schlangeLeer">Leer.</div>
   </section>
@@ -493,6 +499,10 @@ function anzeigen() {
   // Titel: bei eigener Wiedergabe der Warteschlangen-Name, sonst die Angaben der Box
   $("titel").textContent = laeuft ? box.titel : fremd ? (j.titel || "Unbekannter Titel") : "";
   const zeigeInfo = laeuft || fremd;
+  // Herkunft des aktuellen Titels (nur bei eigener Wiedergabe bekannt)
+  const quelleEl = $("quelle");
+  quelleEl.hidden = !(laeuft && box.dienst);
+  quelleEl.textContent = laeuft && box.dienst ? "Quelle: " + box.dienst : "";
   const unterzeile = j.sender ? `${j.interpret || ""}${j.interpret ? " · " : ""}${j.sender}` : (j.interpret || "");
   $("interpret").textContent = zeigeInfo ? unterzeile : "";
   $("album").textContent = zeigeInfo ? (j.album || "") : "";
@@ -532,13 +542,25 @@ function anzeigen() {
   // Warteschlange
   const liste = $("schlange");
   const eintraege = laeuft ? box.warteschlange : [];
-  const schluessel = eintraege.join("\n") + "#" + (box ? box.index : "");
+  const dienste = laeuft ? (box.dienste || []) : [];
+  const verschieden = [...new Set(dienste.filter(Boolean))];
+  const gemischt = verschieden.length > 1;
+  const schlangeQuelle = $("schlangeQuelle");
+  schlangeQuelle.hidden = verschieden.length === 0;
+  schlangeQuelle.textContent = verschieden.length ? "Quelle: " + verschieden.join(" + ") : "";
+  const schluessel = eintraege.join("\n") + "#" + (box ? box.index : "") + "#" + dienste.join("|");
   if (liste.dataset.inhalt !== schluessel) {
     liste.dataset.inhalt = schluessel;
     liste.innerHTML = "";
     eintraege.forEach((name, i) => {
       const li = document.createElement("li");
       li.textContent = name;
+      if (gemischt && dienste[i]) {            // nur bei gemischter Warteschlange je Eintrag anzeigen
+        const tag = document.createElement("span");
+        tag.className = "quelle";
+        tag.textContent = dienste[i];
+        li.appendChild(tag);
+      }
       if (i === box.index) li.className = "aktiv";
       li.title = "Zu diesem Titel springen";
       li.onclick = () => steuern("springe", i);

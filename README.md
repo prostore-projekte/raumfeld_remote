@@ -112,6 +112,7 @@ Die Einstellungen in `C:\ProgramData\RaumfeldRemote` bleiben dabei erhalten (fü
    dann läuft die Musik. Bitte in dieser Zeit **nicht** auf ⏭ drücken – sonst beginnt das Warten von vorn.
 - **Nur diesen Titel:** Bei einem Link aus einer Playlist nur das eine Lied spielen.
 - **Zufällige Reihenfolge:** Playlist gemischt abspielen.
+- **Quelle:** Unter dem Titel steht, von welchem Dienst er kommt (YouTube, YouTube Music, Tidal, Spotify über YouTube, Datei); neben „Warteschlange“ steht die Quelle der ganzen Liste. Bei Wiedergabe aus der Raumfeld-App ist der Dienst nicht bekannt.
 - **☆ Als Favorit:** Speichert den Link als Knopf zum schnellen Wiederabspielen (für alle sichtbar). Der Name der Playlist und ihr kleines Bild werden automatisch vorgeschlagen; den Namen kannst du ändern. Findet sich kein passender Name, wählst du selbst einen. (Bei Spotify- und Tidal-Links gibt es keinen Vorschlag.)
 
 ### Was die Anzeige bedeutet

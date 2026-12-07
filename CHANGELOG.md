@@ -3,6 +3,18 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.18.0 – 07.12.2026
+### Hinzugefügt
+- **Quelle (Dienst) in der Anzeige** (Web-Oberfläche): Unter dem Titel steht „Quelle: …“ für den laufenden Titel,
+  neben der Überschrift „Warteschlange“ die Quelle(n) der ganzen Liste. Bei gemischten Warteschlangen trägt jeder
+  Eintrag zusätzlich seine eigene Kennzeichnung. Werte: YouTube, YouTube Music (Link von `music.youtube.com`),
+  Tidal, Spotify (über YouTube), Datei
+- `Titel.dienst` (neues Feld, Standard leer), `Wiedergabe.dienste` / `dienst_aktuell`, im Zustand `dienste` und `dienst`
+### Hinweis
+- Bei Wiedergabe, die nicht über Raumfeld Remote gestartet wurde (Raumfeld-App, Spotify Connect), ist der Dienst
+  unbekannt: dort steht weiter „andere Quelle“ im Status, keine Kennzeichnung
+- Desktop-Programm (`gui.py`) noch ohne diese Anzeige
+
 ## 0.17.0 – 07.12.2026
 ### Hinzugefügt
 - **Favoriten mit Namensvorschlag und Vorschaubild** (Web-Oberfläche): „☆ Als Favorit“ sucht zuerst den Namen der
