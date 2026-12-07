@@ -67,6 +67,16 @@
   ol.schlange li.aktiv { font-weight:700; color:var(--akzent); }
   .favorit { display:inline-flex; border:1px solid var(--rand); border-radius:16px; overflow:hidden; margin:0 6px 6px 0; }
   .favorit button { border:0; border-radius:0; padding:4px 10px; }
+  .favorit { align-items:center; }
+  /* kleines Vorschaubild ("Briefmarke") links im Favoriten */
+  .favorit img { width:28px; height:28px; object-fit:cover; margin-left:4px; border-radius:4px; flex:none; }
+  dialog#favDialog { border:1px solid var(--rand); border-radius:12px; background:var(--karte);
+                     color:var(--text); padding:16px; width:min(420px, 92vw); }
+  dialog#favDialog::backdrop { background:rgba(0,0,0,.45); }
+  #favDialog .kopf { display:flex; gap:12px; align-items:center; margin-bottom:12px; }
+  #favDialog img { width:64px; height:64px; object-fit:cover; border-radius:6px; border:1px solid var(--rand);
+                   background:var(--rand); flex:none; }
+  #favDialog input[type=text] { width:100%; }
   details > summary { cursor:pointer; font-weight:600; font-size:16px; }
   details[open] > summary { margin-bottom:12px; }
   .regel { display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding:6px 0; border-bottom:1px solid var(--rand); }
@@ -136,6 +146,20 @@
     </div>
     <div class="meldung" id="abspielMeldung"></div>
     <div class="abstand" id="favoriten"></div>
+    <!-- Dialog: Name (mit Vorschlag) und Vorschaubild fuer einen neuen Favoriten -->
+    <dialog id="favDialog">
+      <form method="dialog" id="favFormular">
+        <div class="kopf">
+          <img id="favBild" alt="" referrerpolicy="no-referrer" hidden>
+          <div class="wachsen"><label for="favName" id="favHinweis"></label></div>
+        </div>
+        <input type="text" id="favName" maxlength="100" autocomplete="off">
+        <div class="zeile abstand" style="justify-content:flex-end">
+          <button type="button" id="favAbbrechen">Abbrechen</button>
+          <button type="submit" class="haupt" id="favSpeichern">Speichern</button>
+        </div>
+      </form>
+    </dialog>
   </section>
 
   <!-- ===== Spotify ===== -->
@@ -627,6 +651,15 @@ function favoritenAnzeigen() {
   favoriten.forEach((f, i) => {
     const span = document.createElement("span");
     span.className = "favorit";
+    if (f.bild) {
+      const bild = document.createElement("img");
+      bild.src = f.bild;
+      bild.alt = "";
+      bild.loading = "lazy";
+      bild.referrerPolicy = "no-referrer";           // keine Server-Adresse an YouTube senden
+      bild.onerror = () => bild.remove();             // Bild nicht erreichbar -> einfach weglassen
+      span.appendChild(bild);
+    }
     const spielen = document.createElement("button");
     spielen.textContent = "▶ " + f.name;
     spielen.title = f.url;
@@ -647,12 +680,46 @@ async function favoritenSpeichern() {
   try { await api("/api/einstellungen", { favoriten }); favoritenAnzeigen(); }
   catch (e) { alert(e.message); }
 }
+/**
+ * Zeigt den Favoriten-Dialog und liefert {name, bild} oder null bei Abbruch.
+ * Der Name ist mit dem Vorschlag vorbelegt und frei aenderbar.
+ */
+function favoritDialog(vorschlag) {
+  return new Promise(resolve => {
+    const dialog = $("favDialog"), name = $("favName"), bild = $("favBild");
+    $("favHinweis").textContent = vorschlag.name
+      ? "Name für den Favoriten (Vorschlag, änderbar):"
+      : "Kein passender Name gefunden – bitte einen eigenen wählen:";
+    name.value = vorschlag.name || "";
+    bild.hidden = !vorschlag.bild;
+    if (vorschlag.bild) { bild.src = vorschlag.bild; bild.onerror = () => { bild.hidden = true; }; }
+    let ergebnis = null;
+    $("favFormular").onsubmit = () => {
+      const text = name.value.trim();
+      if (text) ergebnis = { name: text, bild: vorschlag.bild || "" };
+    };
+    $("favAbbrechen").onclick = () => dialog.close();
+    dialog.onclose = () => resolve(ergebnis);
+    dialog.showModal();
+    name.focus();
+    name.select();
+  });
+}
+
 $("btnFavorit").onclick = async () => {
   const url = $("eingabe").value.trim();
   if (!url) return alert("Erst einen Link oder Suchbegriff eingeben.");
-  const name = prompt("Name für den Favoriten:", url.slice(0, 40));
-  if (!name) return;
-  favoriten.push({ name, url });
+  const knopf = $("btnFavorit");
+  knopf.disabled = true;
+  melden("abspielMeldung", "Suche Namen und Bild …");
+  let vorschlag = { name: null, bild: null };
+  try {
+    vorschlag = await api("/api/favorit/vorschlag", { eingabe: url, einzeln: $("einzeln").checked });
+  } catch (e) { /* Vorschlag ist nur eine Hilfe - ohne ihn gibt der Benutzer den Namen selbst ein */ }
+  finally { knopf.disabled = false; melden("abspielMeldung", ""); }
+  const eintrag = await favoritDialog(vorschlag);
+  if (!eintrag) return;
+  favoriten.push({ name: eintrag.name, url, ...(eintrag.bild ? { bild: eintrag.bild } : {}) });
   await favoritenSpeichern();
 };
 
