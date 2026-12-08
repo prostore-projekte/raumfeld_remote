@@ -54,6 +54,7 @@ STANDARD: dict = {
     "web_port": 8766,
     "stream_port": 8765,        # Port, von dem die Lautsprecher den Stream holen
     "bitrate": "320k",          # MP3-Bitrate
+    "lautstaerke_abgleich": True,   # Titel auf gleiche Lautheit bringen (ffmpeg loudnorm)
     "such_netze": [],           # weitere Netze fuer die Suche, z. B. ["192.168.20.0/24"]
     "manuelle_boxen": [],       # Geraete-URLs, die bei jeder Suche direkt abgefragt werden
     # Automatisch gemerkte Geraete-URLs (einmal gefunden oder aus der Einzelplatz-Variante
@@ -457,7 +458,8 @@ class Zentrale:
         with self._sperre:
             if self.server is None:
                 self.server = StreamServer(int(self.einst["stream_port"]),
-                                           self.einst["bitrate"], self._cookie_args())
+                                           self.einst["bitrate"], self._cookie_args(),
+                                           bool(self.einst["lautstaerke_abgleich"]))
                 self.server.starten()
                 # Titel "tidal:<ID>" loest der Stream-Server erst beim Abruf ueber Tidal auf
                 self.server.aufloeser[TIDAL_PRAEFIX.rstrip(":")] = self.tidal.stream_adresse
@@ -824,6 +826,8 @@ class Zentrale:
             if neu["bitrate"] not in ("128k", "192k", "256k", "320k"):
                 raise ValueError("Ungültige Bitrate.")
             werte["bitrate"] = neu["bitrate"]
+        if "lautstaerke_abgleich" in neu:
+            werte["lautstaerke_abgleich"] = bool(neu["lautstaerke_abgleich"])
         if "tidal_qualitaet" in neu:
             if neu["tidal_qualitaet"] not in TIDAL_QUALITAETEN:
                 raise ValueError("Ungültige Tidal-Qualität.")
@@ -848,6 +852,8 @@ class Zentrale:
             self.suchen_im_hintergrund()
         if "bitrate" in werte and self.server:
             self.server.bitrate = werte["bitrate"]  # gilt ab dem naechsten Titel
+        if "lautstaerke_abgleich" in werte and self.server:
+            self.server.lautstaerke_abgleich = werte["lautstaerke_abgleich"]  # ab dem naechsten Titel
         protokoll(f"Einstellungen geändert: {', '.join(werte) or '–'}")
         # Neue Ruhezeit greift sofort
         self._ruhezeit_pruefen_einmal()
