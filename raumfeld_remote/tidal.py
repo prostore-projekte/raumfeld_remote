@@ -58,6 +58,23 @@ def _tidalapi():
     return tidalapi
 
 
+def playlist_bild(playlist) -> str:
+    """
+    Adresse des Vorschaubilds (160x160) einer Tidal-Playlist, sonst "".
+    Bevorzugt tidalapi (playlist.image), sonst wird die Adresse aus der Bild-ID selbst gebaut
+    (Tidal legt Bilder unter resources.tidal.com/images/<ID mit / statt ->/<Breite>x<Hoehe>.jpg ab).
+    Eine Playlist ohne Bild liefert "" - die Oberflaeche zeigt dann einen Platzhalter.
+    """
+    try:
+        return str(playlist.image(160))
+    except Exception:  # noqa: BLE001 - tidalapi wirft hier z. B. AttributeError/ValueError
+        pass
+    bild_id = getattr(playlist, "square_picture", None) or getattr(playlist, "picture", None)
+    if bild_id:
+        return f"https://resources.tidal.com/images/{str(bild_id).replace('-', '/')}/160x160.jpg"
+    return ""
+
+
 def titel_name(track) -> str:
     """Anzeigename 'Interpret – Titel' fuer einen tidalapi-Track."""
     interpret = getattr(getattr(track, "artist", None), "name", "") or ""
@@ -235,7 +252,8 @@ class Tidal:
             while offset < 1000:   # in 50er-Schritten (Grenze der Schnittstelle)
                 seite = sitzung.user.playlist_and_favorite_playlists(offset=offset)
                 for p in seite:
-                    ergebnis.append({"id": p.id, "name": p.name, "anzahl": getattr(p, "num_tracks", None)})
+                    ergebnis.append({"id": p.id, "name": p.name, "anzahl": getattr(p, "num_tracks", None),
+                                     "bild": playlist_bild(p)})
                 if len(seite) < 50:
                     break
                 offset += 50

@@ -71,6 +71,16 @@
   ol.schlange li { cursor:pointer; padding:3px 6px; border-radius:6px; }
   ol.schlange li:hover { background:var(--rand); }
   ol.schlange li.aktiv { font-weight:700; color:var(--akzent); }
+  /* Tidal-Playlists mit Vorschaubild ("Briefmarke") */
+  .tiliste { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:6px; max-height:280px; overflow:auto; margin-top:6px; }
+  .tiliste .eintrag { display:flex; align-items:center; gap:8px; padding:4px 8px 4px 4px; border:1px solid var(--rand);
+                      border-radius:8px; cursor:pointer; min-height:44px; box-sizing:border-box; }
+  .tiliste .eintrag:hover { background:var(--rand); }
+  .tiliste .eintrag.gewaehlt { border-color:var(--akzent); box-shadow:0 0 0 1px var(--akzent); font-weight:600; }
+  .tiliste .bild { width:36px; height:36px; border-radius:4px; object-fit:cover; flex:none; background:var(--rand);
+                   display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .tiliste .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  .tiliste .anzahl { font-weight:400; font-size:12px; opacity:.7; }
   .favorit { display:inline-flex; border:1px solid var(--rand); border-radius:16px; overflow:hidden; margin:0 6px 6px 0; }
   .favorit button { border:0; border-radius:0; padding:4px 10px; }
   /* gleiche Hoehe mit und ohne Bild, sonst sitzen die Favoriten schief nebeneinander */
@@ -211,9 +221,11 @@
     <div class="leise" id="tidalHinweis">Wird geladen …</div>
     <div id="tidalBedienung" hidden>
       <div class="zeile">
-        <select id="tiPlaylist" class="wachsen" aria-label="Tidal-Playlist"></select>
+        <span class="leise wachsen">Playlist wählen</span>
         <button id="btnTiNeu" title="Playlists neu laden">↻</button>
       </div>
+      <!-- Auswahl mit Vorschaubild; der gewaehlte Wert steht in data-wert -->
+      <div class="tiliste" id="tiPlaylist" role="listbox" aria-label="Tidal-Playlist" data-wert=""></div>
       <input type="text" id="tiEingabe" class="abstand"
              placeholder="… oder Interpret, Titel oder Tidal-Link (Playlist, Album, Titel, Interpret)">
       <div class="zeile abstand">
@@ -987,21 +999,62 @@ async function tidalStatusHolen() {
     if (a && a.fehler) melden("tiKontoMeldung", a.fehler, true);
     if (s.angemeldet || !a || a.fehler) { clearInterval(tiWarten); tiWarten = null; }
     if (s.angemeldet && $("tiKontoMeldung").textContent.startsWith("Warte")) melden("tiKontoMeldung", "Tidal verbunden – gilt für alle.");
-    if (bereit && !$("tiPlaylist").options.length) tiPlaylistsHolen();
+    if (bereit && !$("tiPlaylist").children.length) tiPlaylistsHolen();
   } catch (e) { $("tidalHinweis").textContent = e.message; }
+}
+/** Zeigt die Tidal-Playlists als Liste mit Vorschaubild; Klick waehlt, erneuter Klick hebt die Wahl auf. */
+function tiListeFuellen(playlists) {
+  const liste = $("tiPlaylist");
+  const gemerkt = liste.dataset.wert;
+  liste.innerHTML = "";
+  if (!playlists.length) { liste.textContent = "Keine Playlists gefunden"; return; }
+  for (const p of playlists) {
+    const zeile = document.createElement("div");
+    zeile.className = "eintrag" + (String(p.id) === gemerkt ? " gewaehlt" : "");
+    zeile.setAttribute("role", "option");
+    zeile.dataset.wert = p.id;
+    // Bild oder Platzhalter (Herz bei "Meine Titel", sonst Notensymbol)
+    const platzhalter = () => {
+      const ph = document.createElement("span");
+      ph.className = "bild"; ph.textContent = String(p.id) === "favoriten" || /♥/.test(p.name) ? "♥" : "♪";
+      return ph;
+    };
+    let bild;
+    if (p.bild) {
+      bild = document.createElement("img");
+      bild.className = "bild"; bild.src = p.bild; bild.alt = ""; bild.loading = "lazy";
+      bild.referrerPolicy = "no-referrer";
+      bild.onerror = () => bild.replaceWith(platzhalter());
+    } else bild = platzhalter();
+    const text = document.createElement("span");
+    text.className = "name";
+    text.textContent = p.name.replace(/^♥\s*/, "");   // Herz steht schon im Bild-Platzhalter
+    if (p.anzahl != null) {
+      const anzahl = document.createElement("span");
+      anzahl.className = "anzahl"; anzahl.textContent = ` (${p.anzahl})`;
+      text.appendChild(anzahl);
+    }
+    zeile.title = p.name;
+    zeile.append(bild, text);
+    zeile.onclick = () => {
+      const schon = zeile.classList.contains("gewaehlt");
+      liste.querySelectorAll(".gewaehlt").forEach((e) => e.classList.remove("gewaehlt"));
+      liste.dataset.wert = schon ? "" : String(p.id);
+      if (!schon) zeile.classList.add("gewaehlt");
+    };
+    liste.appendChild(zeile);
+  }
 }
 async function tiPlaylistsHolen() {
   try {
     const { playlists } = await api("/api/tidal/playlists");
-    fuellen($("tiPlaylist"), [{ wert: "", text: "– Playlist wählen –" },
-      ...playlists.map((p) => ({ wert: p.id, text: p.name + (p.anzahl != null ? ` (${p.anzahl})` : "") }))],
-      "Keine Playlists gefunden");
+    tiListeFuellen(playlists);
   } catch (e) { melden("tiMeldung", e.message, true); }
 }
 $("btnTiNeu").onclick = tiPlaylistsHolen;
 $("btnTiAbspielen").onclick = async () => {
   // Freitext (Suche/Link) hat Vorrang vor der Playlist-Auswahl
-  const eingabe = $("tiEingabe").value.trim() || $("tiPlaylist").value;
+  const eingabe = $("tiEingabe").value.trim() || $("tiPlaylist").dataset.wert;
   if (!eingabe) return melden("tiMeldung", "Bitte eine Playlist wählen oder einen Suchbegriff/Link eingeben.", true);
   melden("tiMeldung", "Titel werden von Tidal gelesen …");
   $("btnTiAbspielen").disabled = true;
@@ -1026,7 +1079,7 @@ $("btnTiAbmelden").onclick = async () => {
   if (!confirm("Tidal-Konto für alle trennen?")) return;
   try {
     melden("tiKontoMeldung", (await api("/api/tidal/abmelden", {})).meldung);
-    $("tiPlaylist").innerHTML = "";
+    $("tiPlaylist").innerHTML = ""; $("tiPlaylist").dataset.wert = "";
     tidalStatusHolen();
   } catch (e) { melden("tiKontoMeldung", e.message, true); }
 };
