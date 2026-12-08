@@ -1,6 +1,6 @@
 # Handover – Raumfeld Remote
 
-Stand: 07.12.2026 · Version 0.18.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
+Stand: 08.12.2026 · Version 0.19.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
 
 **Kurz:** Zwei Varianten – Desktop-Programm (Einzelplatz, funktioniert bei Sascha) und **zentraler Dienst mit
 Web-Oberfläche + Installer** fürs Büro (Hauptweg, Abschnitt 7a; auf dem Terminalserver noch nicht installiert).
@@ -90,6 +90,7 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
 - ✘ **GUI vor 19.11.2026 nie ausgeführt** (der Sandbox fehlte `tkinter`, Installation hing)
 - ✔ Desktop-Programm auf Windows mit echten Boxen (VPN) getestet; ✘ Spotify-Konto noch nie echt getestet
 - ✘ `build_exe.bat` ungetestet
+- ✔ 0.19.0 (08.12.2026, Sandbox): Fehlertext aus SOAP-Fault (mit/ohne Beschreibung, unbekannter Code, kaputtes XML); Kopier-Knopf per Playwright (Zwischenablage-Weg und `execCommand`-Weg). **Offen (Sascha, 08.12. 07:33):** Alle Titel einer Playlist scheiterten auf „Speaker Büro“ mit `SetAVTransportURI` HTTP 500 (Server 192.168.10.19:8765). Im Protokoll gab es dabei **keine** `HEAD`/`GET`-Zeilen vom Server → die Box hat die Adresse abgelehnt, bevor sie den Stream abrief. Ursache unbekannt (Vermutungen: Box erreicht Server/Port nicht, Box ist Teil einer Zone, Box in unklarem Zustand). Der Fehlercode stand wegen der Abschneidung nicht im Protokoll → mit 0.19.0 erneut versuchen und die Zeile `✗ … SetAVTransportURI fehlgeschlagen: … Fehler NNN` melden.
 - ✔ 0.18.0 (07.12.2026, Sandbox): Herkunft je Titel (YouTube, YouTube Music, Datei) mit Attrappe, `Wiedergabe.dienste`; Anzeige per Playwright mit vorgetäuschtem Zustand (reine und gemischte Warteschlange). **Nicht** mit echter Box, Tidal oder Spotify-über-YouTube geprüft (dort nur per Code gesetzt: `zentrale.py`).
 - ✔ 0.17.0 (07.12.2026, Sandbox): Namens-/Bildlogik mit yt-dlp-Attrappe (Playlist, Playlist ohne Namen/Bild, Einzelvideo, Suche, Fehler, Spotify, Datei); Web-Oberfläche per Playwright (Dialog, Vorschlag, Speichern, Abbrechen, Reload). **Nicht** gegen echtes YouTube und nicht im Browser auf Windows geprüft.
 - Ab 0.2.0: Workflow `.github/workflows/windows-build.yml` baut die .exe auf `windows-latest` und prüft pyflakes,
@@ -221,6 +222,7 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
    Raumfeld-Zonen/Gruppen (eine Fortschrittsanzeige gibt es seit 0.15.0).
 6. **Wünsche aus dem Chat vom 04.12.2026** (Abschnitt 8a): Programmsymbol, Titelbild bei YouTube-Streams (Player),
    Fortschrittsbalken/Titelbild im Desktop-Programm. (Favoriten-Name + Bild im Web: erledigt in 0.17.0.)
+7b. **0.19.0: Fehler `SetAVTransportURI` auf „Speaker Büro“ klären** (siehe Teststand 08.12.): Wiedergabe erneut starten, Protokoll mit „Alles kopieren“ kopieren, Fehlercode ablesen. Außerdem fällt auf: Einträge mit Titel „NA“ sind vermutlich gelöschte/private Videos (Protokoll: „Video unavailable“, „Private video“); sie werden bisher trotzdem versucht. Und: Lehnt die Box jeden Titel ab, läuft die ganze Warteschlange in einer Sekunde durch – ein Abbruch nach wenigen Fehlern in Folge wäre eine mögliche Verbesserung (nicht beauftragt).
 7a. **0.18.0 prüfen:** Eine Playlist, eine Tidal-Playlist und eine Spotify-Playlist „über YouTube“ starten: steht die richtige Quelle unter dem Titel und bei „Warteschlange“? Unbekannt: Dienst bei Wiedergabe aus Raumfeld-App/Spotify Connect (nicht ermittelbar, bewusst keine Anzeige).
 7. **0.17.0 mit echtem YouTube prüfen:** Favorit aus einer YT-Music-Playlist anlegen: kommt der Playlist-Name, kommt ein Bild?
    Annahme: `yt-dlp -J --flat-playlist` liefert `title` und `thumbnails` der Playlist; nur mit einer Attrappe getestet.
@@ -287,6 +289,7 @@ Nicht doppelt bauen: **Geräte ausblenden** (0.16.0) und **Fortschritt im Web** 
 | 20.11.2026 | 0.15.0 | Kontrollanzeige (Box spielt/Daten fließen), Fortschritt eigener Streams, UTF-8-Titel |
 | 03.12.2026 | 0.16.0 | Geräte ausblenden, Fortschritt aus eigener Messung, Diagnose Box-Position |
 | 03.12.2026 | 0.16.1 | README für Einsteiger neu gegliedert, kein Browser-Cache für Seiten/API |
+| 08.12.2026 | 0.19.0 | Protokoll-Knopf „Alles kopieren“; UPnP-Fehlertext mit errorCode statt abgeschnittener XML |
 | 07.12.2026 | 0.18.0 | Anzeige der Quelle (Dienst) für Titel und Warteschlange (Web): `Titel.dienst`, Zustand `dienste`/`dienst` |
 | 07.12.2026 | 0.17.0 | Favoriten: Namensvorschlag + Vorschaubild (Web), Dialog statt `prompt()`, API `/api/favorit/vorschlag` |
 | 04.12.2026 | 0.16.1 (unverändert) | Nur Handover: Abgleich mit der parallelen ZIP-Linie 0.1.x aus dem Chat, Zugang `prostore-projekte`, Wünsche (Abschnitt 8a) |

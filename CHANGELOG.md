@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.19.0 – 08.12.2026
+### Hinzugefügt
+- **Protokoll kopieren:** Knopf „📋 Alles kopieren“ im Protokoll (Web-Oberfläche) legt das ganze Protokoll samt Kopfzeile
+  (Version, Zeitpunkt) in die Zwischenablage. Funktioniert auch bei `http://<server>:<port>` (dort gibt es keine
+  Zwischenablage-Schnittstelle, es wird ein Umweg genutzt); klappt auch das nicht, steht ein Hinweis zum Markieren da
+### Behoben
+- Fehlermeldungen der Box bei UPnP-Aktionen waren nach 300 Zeichen abgeschnitten, genau vor dem `errorCode` – die Ursache
+  fehlte im Protokoll. Jetzt steht dort z. B. „Fehler 714: Ungültiger MIME-Typ“ (`upnp.upnp_fehlertext()`)
+
 ## 0.18.0 – 07.12.2026
 ### Hinzugefügt
 - **Quelle (Dienst) in der Anzeige** (Web-Oberfläche): Unter dem Titel steht „Quelle: …“ für den laufenden Titel,

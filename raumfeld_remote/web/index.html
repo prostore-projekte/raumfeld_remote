@@ -355,7 +355,11 @@
   <section class="karte">
     <details id="protokollBereich">
       <summary id="protokollTitel">📋 Protokoll</summary>
-      <pre class="protokoll" id="protokoll"></pre>
+      <div class="zeile">
+        <button id="btnProtokollKopieren" title="Das ganze Protokoll in die Zwischenablage kopieren">📋 Alles kopieren</button>
+        <span class="meldung" id="protokollKopiertMeldung"></span>
+      </div>
+      <pre class="protokoll abstand" id="protokoll"></pre>
     </details>
   </section>
 </main>
@@ -1033,6 +1037,38 @@ async function protokollHolen() {
       $("protokollTitel").textContent = "📋 Protokoll (Fehler!)";
   } catch (e) { /* naechster Versuch beim naechsten Takt */ }
 }
+/**
+ * Kopiert den kompletten Protokolltext in die Zwischenablage.
+ * navigator.clipboard gibt es nur in "sicheren" Seiten (https oder localhost). Die Oberflaeche
+ * wird aber meist per http://<server>:<port> geoeffnet - dann klappt nur der Umweg ueber ein
+ * unsichtbares Textfeld und document.execCommand("copy").
+ */
+async function protokollKopieren() {
+  const kopf = `Raumfeld Remote ${$("version").textContent} – Protokoll, kopiert ${new Date().toLocaleString("de-DE")}\n`;
+  const text = kopf + $("protokoll").textContent;
+  const zeilen = $("protokoll").textContent.split("\n").filter(Boolean).length;
+  let geklappt = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      geklappt = true;
+    }
+  } catch (e) { /* weiter mit dem Umweg */ }
+  if (!geklappt) {
+    const feld = document.createElement("textarea");
+    feld.value = text;
+    feld.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+    document.body.appendChild(feld);
+    feld.select();
+    try { geklappt = document.execCommand("copy"); } catch (e) { geklappt = false; }
+    feld.remove();
+  }
+  if (!zeilen) melden("protokollKopiertMeldung", "Das Protokoll ist noch leer.", true);
+  else if (geklappt) melden("protokollKopiertMeldung", `Kopiert (${zeilen} Zeilen).`);
+  else melden("protokollKopiertMeldung", "Kopieren nicht möglich – bitte den Text im Protokoll markieren (Strg+A) und mit Strg+C kopieren.", true);
+}
+$("btnProtokollKopieren").onclick = protokollKopieren;
+
 $("protokollBereich").ontoggle = () => {
   if ($("protokollBereich").open) $("protokollTitel").textContent = "📋 Protokoll";
 };
