@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.21.2 – 08.12.2026
+### Hinzugefügt
+- Diagnose im Protokoll: Beim Start einer Wiedergabe steht dort, ob die Box `SetNextAVTransportURI` anbietet
+  („Diagnose <Box>: SetNextAVTransportURI wird angeboten / wird NICHT angeboten“, mit Liste aller Aktionen).
+  Grundlage für die Entscheidung, ob ein nahtloser Titelwechsel ohne Pause möglich ist. Am Abspielen ändert sich nichts
+
 ## 0.21.1 – 08.12.2026
 ### Behoben
 - Gelöschte, private oder gesperrte YouTube-Titel („Video unavailable“, „Private video“) werden jetzt sofort übersprungen,
