@@ -68,7 +68,8 @@
             border:1px solid var(--rand); color:var(--leise); margin:2px 0; }
   h2 .quelle { font-weight:400; margin-left:6px; }
   ol.schlange .quelle { margin-left:6px; padding:2px 6px; font-size:11px; font-weight:400; }
-  ol.schlange li { cursor:pointer; padding:2px 0; }
+  ol.schlange li { cursor:pointer; padding:3px 6px; border-radius:6px; }
+  ol.schlange li:hover { background:var(--rand); }
   ol.schlange li.aktiv { font-weight:700; color:var(--akzent); }
   .favorit { display:inline-flex; border:1px solid var(--rand); border-radius:16px; overflow:hidden; margin:0 6px 6px 0; }
   .favorit button { border:0; border-radius:0; padding:4px 10px; }
@@ -228,6 +229,7 @@
   <!-- ===== Warteschlange ===== -->
   <section class="karte">
     <h2>Warteschlange <span class="quelle" id="schlangeQuelle" hidden></span></h2>
+    <div class="leise">Titel anklicken, um direkt dorthin zu springen.</div>
     <ol class="schlange" id="schlange"></ol>
     <div class="leise" id="schlangeLeer">Leer.</div>
   </section>
@@ -315,6 +317,9 @@
       <h2 class="abstand">Stream</h2>
       <label class="leise" for="bitrate">MP3-Bitrate</label>
       <select id="bitrate"><option>128k</option><option>192k</option><option>256k</option><option>320k</option></select>
+      <div class="abstand"><label><input type="checkbox" id="lautAbgleich"> Lautstärkeabgleich zwischen den Titeln</label></div>
+      <div class="leise">Bringt alle Titel auf ähnliche Lautheit (EBU R128, ca. −16 LUFS). Gilt ab dem nächsten Titel.
+        Die Box-Lautstärke bleibt wie eingestellt.</div>
 
       <h2 class="abstand">Ports</h2>
       <p class="leise">Gelten nach einem Neustart des Dienstes. Die Firewall-Freigabe des Installers gilt für
@@ -328,7 +333,7 @@
 
       <div class="zeile abstand">
         <button id="btnSpeichern" class="haupt">Einstellungen speichern</button>
-        <button id="btnNeustart" hidden>Dienst jetzt neu starten</button>
+        <button id="btnNeustart" title="Startet den Dienst neu; er ist nach ca. 15 Sekunden wieder erreichbar">🔄 Dienst neu starten</button>
       </div>
       <div class="meldung" id="einstMeldung"></div>
 
@@ -796,6 +801,7 @@ async function einstellungenHolen() {
   $("netze").value = e.such_netze.join("\n");
   $("geraete").value = e.manuelle_boxen.join("\n");
   $("bitrate").value = e.bitrate;
+  $("lautAbgleich").checked = e.lautstaerke_abgleich !== false;
   $("webPort").value = e.web_port;
   $("streamPort").value = e.stream_port;
   $("regeln").innerHTML = "";
@@ -810,11 +816,12 @@ $("btnSpeichern").onclick = async () => {
   try {
     const { meldung, neustart } = await api("/api/einstellungen", {
       such_netze: zeilen("netze"), manuelle_boxen: zeilen("geraete"),
-      bitrate: $("bitrate").value, ruhezeiten: regelnLesen(),
+      bitrate: $("bitrate").value, lautstaerke_abgleich: $("lautAbgleich").checked,
+      ruhezeiten: regelnLesen(),
       web_port: $("webPort").value, stream_port: $("streamPort").value });
     melden("einstMeldung", meldung);
     // Ports geaendert -> Neustart-Knopf anbieten
-    if (neustart) $("btnNeustart").hidden = false;
+    if (neustart) $("btnNeustart").classList.add("haupt");   // Ports geaendert -> Knopf hervorheben
     zustandHolen();
   } catch (e) { melden("einstMeldung", e.message, true); }
 };

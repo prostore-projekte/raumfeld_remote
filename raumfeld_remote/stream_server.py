@@ -124,7 +124,13 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         if ffmpeg_exe is None:
             return []
         bitrate = self.server.bitrate  # type: ignore[attr-defined]
-        ausgabe = ["-vn", "-acodec", "libmp3lame", "-b:a", bitrate,
+        # Lautstaerkeabgleich: Titel sind unterschiedlich laut gemastert. Der ffmpeg-Filter
+        # "loudnorm" (EBU R128) gleicht sie auf ca. -16 LUFS an. Er steht VOR dem Encoder und
+        # gilt damit fuer alle Quellen (YouTube, Tidal, Spotify, lokale Dateien).
+        # TP = maximaler Spitzenpegel (verhindert Uebersteuern), LRA = erlaubte Dynamik.
+        filter_args = (["-af", LAUTSTAERKE_FILTER]
+                       if self.server.lautstaerke_abgleich else [])  # type: ignore[attr-defined]
+        ausgabe = ["-vn", *filter_args, "-acodec", "libmp3lame", "-b:a", bitrate,
                    "-ar", "44100", "-f", "mp3", "pipe:1"]
 
         # Quellen mit Praefix (z. B. "tidal:12345"): Aufloeser liefert eine Eingabe fuer
@@ -184,15 +190,21 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         return
 
 
+# ffmpeg-Filter fuer den Lautstaerkeabgleich (Einpass-Verfahren, funktioniert auch live)
+LAUTSTAERKE_FILTER = "loudnorm=I=-16:TP=-1.5:LRA=11"
+
+
 class StreamServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     """HTTP-Server mit einem Thread pro Anfrage."""
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, port: int, bitrate: str, cookie_args: list[str]) -> None:
+    def __init__(self, port: int, bitrate: str, cookie_args: list[str],
+                 lautstaerke_abgleich: bool = True) -> None:
         super().__init__(("0.0.0.0", port), _Handler)
         self.port = port
         self.bitrate = bitrate
+        self.lautstaerke_abgleich = lautstaerke_abgleich   # gilt ab dem naechsten Titel
         self.cookie_args = cookie_args
         # Nummer (als Text) -> Quelle; wird vom Player befuellt
         self.quellen: dict[str, str] = {}

@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.20.0 – 08.12.2026
+### Hinzugefügt
+- **Lautstärkeabgleich** (Einstellungen → Stream, standardmäßig an): ffmpeg-Filter `loudnorm` (EBU R128, ca. −16 LUFS)
+  gleicht unterschiedlich laut gemasterte Titel an, für alle Quellen. Gilt ab dem nächsten Titel; die Box-Lautstärke bleibt
+- **„🔄 Dienst neu starten“** ist jetzt immer in den Einstellungen sichtbar (vorher erst nach einer Port-Änderung)
+### Geändert
+- Warteschlange: Zeilen heben beim Darüberfahren hervor, Hinweis „Titel anklicken, um direkt dorthin zu springen“
+  (das Springen gab es schon, war aber kaum zu erkennen)
+
 ## 0.19.1 – 08.12.2026
 ### Behoben
 - Die Seite sprang bei jedem Titelwechsel nach unten zur Warteschlange (`scrollIntoView` scrollte die ganze Seite mit);
