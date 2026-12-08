@@ -62,7 +62,7 @@
   .meldung.fehler { color:var(--fehler); }
   .meldung.ok { color:var(--ok); }
   input[type=range] { width:100%; accent-color:var(--akzent); }
-  ol.schlange { margin:0; padding-left:24px; max-height:260px; overflow:auto; }
+  ol.schlange { position:relative; margin:0; padding-left:24px; max-height:260px; overflow:auto; }
   /* kleine Kennzeichnung der Herkunft (Dienst) */
   .quelle { display:inline-block; font-size:12px; line-height:1; padding:3px 8px; border-radius:10px;
             border:1px solid var(--rand); color:var(--leise); margin:2px 0; }
@@ -72,7 +72,8 @@
   ol.schlange li.aktiv { font-weight:700; color:var(--akzent); }
   .favorit { display:inline-flex; border:1px solid var(--rand); border-radius:16px; overflow:hidden; margin:0 6px 6px 0; }
   .favorit button { border:0; border-radius:0; padding:4px 10px; }
-  .favorit { align-items:center; }
+  /* gleiche Hoehe mit und ohne Bild, sonst sitzen die Favoriten schief nebeneinander */
+  .favorit { align-items:center; height:36px; box-sizing:border-box; vertical-align:top; }
   /* kleines Vorschaubild ("Briefmarke") links im Favoriten */
   .favorit img { width:28px; height:28px; object-fit:cover; margin-left:4px; border-radius:4px; flex:none; }
   dialog#favDialog { border:1px solid var(--rand); border-radius:12px; background:var(--karte);
@@ -88,6 +89,8 @@
   .regel label { font-size:13px; }
   pre.protokoll { max-height:320px; overflow:auto; margin:0; font:12px/1.4 Consolas, monospace; white-space:pre-wrap; }
   .abstand { margin-top:12px; }
+  /* feste Hoehe: eine Fehlermeldung darf Knoepfe und Favoriten nicht verschieben */
+  .boxmeldung { height:1.5em; line-height:1.5em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 </style>
 </head>
 <body>
@@ -126,7 +129,7 @@
         </div>
       </div>
     </div>
-    <div class="leise" id="boxMeldung"></div>
+    <div class="leise boxmeldung" id="boxMeldung"></div>
     <div class="zeile abstand transport">
       <button id="btnZurueck" title="Zurück">⏮</button>
       <button id="btnPause" title="Pause / Weiter">⏯</button>
@@ -538,7 +541,9 @@ function anzeigen() {
     $("zeiten").textContent = dauer ? `${zeitText(pos)} / ${zeitText(dauer)}` : zeitText(pos);
   }
   lebenszeichenZeigen(box, laeuft, fremd, j, f);
-  $("boxMeldung").textContent = box ? box.meldung : "";
+  const bm = $("boxMeldung");
+  bm.textContent = box ? box.meldung : "";
+  bm.title = bm.textContent;               // volle Meldung beim Daruberfahren
   // Tasten: bei eigener Wiedergabe alle, bei fremder Wiedergabe direkt an die Box
   for (const id of ["btnZurueck", "btnPause", "btnStop", "btnWeiter"]) $(id).disabled = !(laeuft || fremd);
   $("btnAbspielen").disabled = !box || !!zustand.ruhezeit;
@@ -571,7 +576,13 @@ function anzeigen() {
       liste.appendChild(li);
     });
     const aktiv = liste.querySelector(".aktiv");
-    if (aktiv) aktiv.scrollIntoView({ block: "nearest" });
+    // Nur die Liste selbst scrollen. scrollIntoView() wuerde auch die ganze Seite mitscrollen
+    // und den Nutzer bei jedem Titelwechsel nach unten zur Warteschlange ziehen.
+    if (aktiv) {
+      if (aktiv.offsetTop < liste.scrollTop) liste.scrollTop = aktiv.offsetTop;
+      else if (aktiv.offsetTop + aktiv.offsetHeight > liste.scrollTop + liste.clientHeight)
+        liste.scrollTop = aktiv.offsetTop + aktiv.offsetHeight - liste.clientHeight;
+    }
   }
   $("schlangeLeer").hidden = eintraege.length > 0;
 }

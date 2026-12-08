@@ -1,6 +1,6 @@
 # Handover – Raumfeld Remote
 
-Stand: 08.12.2026 · Version 0.19.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
+Stand: 08.12.2026 · Version 0.19.1 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
 
 **Kurz:** Zwei Varianten – Desktop-Programm (Einzelplatz, funktioniert bei Sascha) und **zentraler Dienst mit
 Web-Oberfläche + Installer** fürs Büro (Hauptweg, Abschnitt 7a; auf dem Terminalserver noch nicht installiert).
@@ -90,6 +90,7 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
 - ✘ **GUI vor 19.11.2026 nie ausgeführt** (der Sandbox fehlte `tkinter`, Installation hing)
 - ✔ Desktop-Programm auf Windows mit echten Boxen (VPN) getestet; ✘ Spotify-Konto noch nie echt getestet
 - ✘ `build_exe.bat` ungetestet
+- ✔ 0.19.1 (Sandbox, Playwright mit künstlicher Box): Seite scrollt beim Titelwechsel nicht, Favoriten bleiben bei langer Meldung an ihrer Stelle, Favoriten gleich hoch. Nicht an echter Box geprüft.
 - ✔ 0.19.0 (08.12.2026, Sandbox): Fehlertext aus SOAP-Fault (mit/ohne Beschreibung, unbekannter Code, kaputtes XML); Kopier-Knopf per Playwright (Zwischenablage-Weg und `execCommand`-Weg). **Offen (Sascha, 08.12. 07:33):** Alle Titel einer Playlist scheiterten auf „Speaker Büro“ mit `SetAVTransportURI` HTTP 500 (Server 192.168.10.19:8765). Im Protokoll gab es dabei **keine** `HEAD`/`GET`-Zeilen vom Server → die Box hat die Adresse abgelehnt, bevor sie den Stream abrief. Ursache unbekannt (Vermutungen: Box erreicht Server/Port nicht, Box ist Teil einer Zone, Box in unklarem Zustand). Der Fehlercode stand wegen der Abschneidung nicht im Protokoll → mit 0.19.0 erneut versuchen und die Zeile `✗ … SetAVTransportURI fehlgeschlagen: … Fehler NNN` melden.
 - ✔ 0.18.0 (07.12.2026, Sandbox): Herkunft je Titel (YouTube, YouTube Music, Datei) mit Attrappe, `Wiedergabe.dienste`; Anzeige per Playwright mit vorgetäuschtem Zustand (reine und gemischte Warteschlange). **Nicht** mit echter Box, Tidal oder Spotify-über-YouTube geprüft (dort nur per Code gesetzt: `zentrale.py`).
 - ✔ 0.17.0 (07.12.2026, Sandbox): Namens-/Bildlogik mit yt-dlp-Attrappe (Playlist, Playlist ohne Namen/Bild, Einzelvideo, Suche, Fehler, Spotify, Datei); Web-Oberfläche per Playwright (Dialog, Vorschlag, Speichern, Abbrechen, Reload). **Nicht** gegen echtes YouTube und nicht im Browser auf Windows geprüft.
@@ -289,6 +290,7 @@ Nicht doppelt bauen: **Geräte ausblenden** (0.16.0) und **Fortschritt im Web** 
 | 20.11.2026 | 0.15.0 | Kontrollanzeige (Box spielt/Daten fließen), Fortschritt eigener Streams, UTF-8-Titel |
 | 03.12.2026 | 0.16.0 | Geräte ausblenden, Fortschritt aus eigener Messung, Diagnose Box-Position |
 | 03.12.2026 | 0.16.1 | README für Einsteiger neu gegliedert, kein Browser-Cache für Seiten/API |
+| 08.12.2026 | 0.19.1 | Autoscroll beim Titelwechsel entfernt, feste Meldungszeile, einheitliche Favoriten-Höhe |
 | 08.12.2026 | 0.19.0 | Protokoll-Knopf „Alles kopieren“; UPnP-Fehlertext mit errorCode statt abgeschnittener XML |
 | 07.12.2026 | 0.18.0 | Anzeige der Quelle (Dienst) für Titel und Warteschlange (Web): `Titel.dienst`, Zustand `dienste`/`dienst` |
 | 07.12.2026 | 0.17.0 | Favoriten: Namensvorschlag + Vorschaubild (Web), Dialog statt `prompt()`, API `/api/favorit/vorschlag` |

@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.19.1 – 08.12.2026
+### Behoben
+- Die Seite sprang bei jedem Titelwechsel nach unten zur Warteschlange (`scrollIntoView` scrollte die ganze Seite mit);
+  jetzt scrollt nur noch die Liste selbst
+- Eine lange Fehlermeldung unter dem Player schob Tasten und Favoriten nach unten: Die Meldung hat jetzt eine feste Zeile
+  (Rest per Tooltip)
+- Favoriten mit und ohne Vorschaubild hatten unterschiedliche Höhe und saßen schief nebeneinander: jetzt einheitlich
+
 ## 0.19.0 – 08.12.2026
 ### Hinzugefügt
 - **Protokoll kopieren:** Knopf „📋 Alles kopieren“ im Protokoll (Web-Oberfläche) legt das ganze Protokoll samt Kopfzeile
