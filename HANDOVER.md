@@ -1,6 +1,6 @@
 # Handover – Raumfeld Remote
 
-Stand: 08.12.2026 · Version 0.21.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
+Stand: 08.12.2026 · Version 0.21.1 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
 
 **Kurz:** Zwei Varianten – Desktop-Programm (Einzelplatz, funktioniert bei Sascha) und **zentraler Dienst mit
 Web-Oberfläche + Installer** fürs Büro (Hauptweg, Abschnitt 7a; auf dem Terminalserver noch nicht installiert).
@@ -90,6 +90,7 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
 - ✘ **GUI vor 19.11.2026 nie ausgeführt** (der Sandbox fehlte `tkinter`, Installation hing)
 - ✔ Desktop-Programm auf Windows mit echten Boxen (VPN) getestet; ✘ Spotify-Konto noch nie echt getestet
 - ✘ `build_exe.bat` ungetestet
+- ✔ 0.21.1 (Sandbox): Player mit Attrappen (mittlerer Titel nicht verfügbar → nur Titel 1 und 3 gehen an die Box), Fehlermuster gegen Meldungen aus dem Echtprotokoll vom 08.12. Echtprotokoll 0.20.0 (13:42): Wiedergabe auf „Speaker Büro“ (192.168.20.145, Server 192.168.10.19) lief über mehrere Titel durch; der frühere HTTP-500 trat dort **nicht** auf, Ursache weiter unbekannt. Zwischen zwei Titeln liegen ca. 20 s Pufferrest der Box + 4–6 s bis PLAYING (keine lückenlose Wiedergabe; `SetNextAVTransportURI` wäre ein möglicher Ansatz, ungeprüft ob die Box es kann). „Box startet neu“ (Nutzerbeobachtung) ist aus dem Protokoll nicht erkennbar.
 - ✔ 0.21.0 (Sandbox): Bild-Helfer mit Attrappen (image() ok / wirft / nur Bild-ID / kein Bild) und Oberfläche im Browser mit nachgebauten Tidal-Antworten (Auswahl, Abwählen, Platzhalter, kaputtes Bild). **Nicht mit echtem Tidal-Konto geprüft**, ob `playlist.image()` in `tidalapi` 0.8.x die erwartete Adresse liefert.
 - ✔ 0.20.0 (Sandbox): Lautheit zweier Testsignale (rosa Rauschen, 19 LU Unterschied) über den echten Stream-Server gemessen: ohne Abgleich −48,2/−29,2 LUFS, mit Abgleich beide −16,0. Einstellung speichert/lädt. **Nicht mit echter Musik und nicht an der Box gehört**; das Einpass-`loudnorm` regelt den Anfang eines Titels evtl. hörbar nach. Desktop-GUI (`gui.py`) hat keine Option dafür (Standard an).
 - ✔ 0.19.1 (Sandbox, Playwright mit künstlicher Box): Seite scrollt beim Titelwechsel nicht, Favoriten bleiben bei langer Meldung an ihrer Stelle, Favoriten gleich hoch. Nicht an echter Box geprüft.
@@ -292,6 +293,7 @@ Nicht doppelt bauen: **Geräte ausblenden** (0.16.0) und **Fortschritt im Web** 
 | 20.11.2026 | 0.15.0 | Kontrollanzeige (Box spielt/Daten fließen), Fortschritt eigener Streams, UTF-8-Titel |
 | 03.12.2026 | 0.16.0 | Geräte ausblenden, Fortschritt aus eigener Messung, Diagnose Box-Position |
 | 03.12.2026 | 0.16.1 | README für Einsteiger neu gegliedert, kein Browser-Cache für Seiten/API |
+| 08.12.2026 | 0.21.1 | Nicht verfügbare Titel überspringen, leere Streams sofort erkennen |
 | 08.12.2026 | 0.21.0 | Tidal-Playlists als Liste mit Vorschaubild |
 | 08.12.2026 | 0.20.0 | Lautstärkeabgleich (loudnorm), Neustart-Knopf immer sichtbar, Warteschlange klarer anklickbar |
 | 08.12.2026 | 0.19.1 | Autoscroll beim Titelwechsel entfernt, feste Meldungszeile, einheitliche Favoriten-Höhe |

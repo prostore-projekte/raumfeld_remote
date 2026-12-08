@@ -14,6 +14,7 @@ from __future__ import annotations
 import http.server
 import json
 import os
+import re
 import socketserver
 import subprocess
 import tempfile
@@ -83,6 +84,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         name = os.path.basename(urllib.parse.urlparse(self.path).path).removesuffix(".mp3")
         # Merken, dass der Lautsprecher diesen Titel abgerufen hat (Pruefung im Player)
         self.server.abrufe[name] = self.server.abrufe.get(name, 0) + 1  # type: ignore[attr-defined]
+        self.server.leer.discard(name)   # type: ignore[attr-defined]  # neuer Versuch, alter Befund gilt nicht mehr
         quelle = self._quelle()
         if quelle is None:
             protokoll("  -> 404, Titelnummer unbekannt")
@@ -111,6 +113,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             # Unter Windows ist das meist ConnectionAbortedError/ResetError.
             pass
         finally:
+            if gesendet == 0:
+                self.server.leer.add(name)   # type: ignore[attr-defined]
             protokoll(f"  -> {gesendet // 1024} KB an {self.client_address[0]} gesendet"
                       + ("  (KEINE DATEN - siehe Fehlermeldungen oben)" if gesendet == 0 else ""))
             for p in prozesse:
@@ -190,6 +194,11 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         return
 
 
+# Fehlermeldungen von yt-dlp, die einen Titel endgueltig unabspielbar machen
+NICHT_VERFUEGBAR = re.compile(
+    r"video unavailable|private video|has been removed|account associated .* terminated|"
+    r"account .* terminated|video is not available|no longer available|blocked it|copyright", re.I)
+
 # ffmpeg-Filter fuer den Lautstaerkeabgleich (Einpass-Verfahren, funktioniert auch live)
 LAUTSTAERKE_FILTER = "loudnorm=I=-16:TP=-1.5:LRA=11"
 
@@ -214,6 +223,11 @@ class StreamServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
         self.gesendet: dict[str, int] = {}
         # Quelle -> Laenge des Titels in Sekunden (aus den vorbereiteten Titeldaten), fuer den Fortschritt
         self.dauern: dict[str, int] = {}
+        # Quellen, die YouTube als nicht (mehr) verfuegbar meldet (geloescht, privat, gesperrt):
+        # Der Player ueberspringt sie, ohne den Lautsprecher damit zu belasten
+        self.nicht_verfuegbar: set[str] = set()
+        # Titelnummern, bei denen der Stream ohne ein einziges Byte endete (Quelle nicht abspielbar)
+        self.leer: set[str] = set()
         # Vorbereitete Titeldaten (yt-dlp-JSON): Quelle -> (Dateipfad, Zeitpunkt)
         self._infos: dict[str, tuple[Path, float]] = {}
         self._in_arbeit: dict[str, threading.Event] = {}   # laufende Vorbereitungen
@@ -276,8 +290,14 @@ class StreamServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
             json_text = ergebnis.stdout.strip().splitlines()[0] if ergebnis.stdout.strip() else b""
             if ergebnis.returncode != 0 or not json_text:
                 fehler = ergebnis.stderr.decode("utf-8", errors="replace").strip().splitlines()
-                protokoll(f"  Vorbereitung fehlgeschlagen ({fehler[-1] if fehler else 'keine Ausgabe'}) – "
-                          "Titel wird beim Abspielen direkt geladen.")
+                letzte = fehler[-1] if fehler else ""
+                if NICHT_VERFUEGBAR.search(letzte):
+                    # Endgueltig (geloescht/privat/gesperrt): nicht erneut versuchen
+                    self.nicht_verfuegbar.add(quelle)
+                    protokoll(f"  Titel nicht verfügbar ({letzte}) – wird übersprungen.")
+                else:
+                    protokoll(f"  Vorbereitung fehlgeschlagen ({letzte or 'keine Ausgabe'}) – "
+                              "Titel wird beim Abspielen direkt geladen.")
                 return False
             datei = self._info_ordner / f"{abs(hash(quelle))}_{int(time.time())}.json"
             datei.write_bytes(json_text)
