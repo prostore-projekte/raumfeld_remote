@@ -91,6 +91,16 @@ class Wiedergabe:
         return [t.titel for t in self._titel], self._index
 
     @property
+    def dienste(self) -> list[str]:
+        """Herkunft (Dienst) jedes Titels der Warteschlange, in derselben Reihenfolge."""
+        return [t.dienst for t in self._titel]
+
+    @property
+    def dienst_aktuell(self) -> str:
+        """Dienst des Titels, der gerade an der Reihe ist (leer, wenn unbekannt)."""
+        return self._titel[self._index].dienst if 0 <= self._index < len(self._titel) else ""
+
+    @property
     def laeuft(self) -> bool:
         """True, solange der Wiedergabe-Thread arbeitet."""
         return bool(self._thread and self._thread.is_alive() and not self._ende)

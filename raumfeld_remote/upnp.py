@@ -19,6 +19,7 @@ Suche ueber Netzgrenzen (Router/VPN):
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -353,6 +354,39 @@ def renderer_suchen(timeout: float = 3.0, zusatz_netze: list[str] | None = None,
 # 2) Steuerung per SOAP
 # ---------------------------------------------------------------------------
 
+# Fehlercodes aus der UPnP-Spezifikation (AVTransport:1 und allgemeine UPnP-Fehler).
+# Aus dem Gedaechtnis eingetragen, nicht gegen die Spezifikation geprueft - die Box
+# liefert meist selbst eine Beschreibung, die dann Vorrang hat.
+UPNP_FEHLERCODES = {
+    401: "Ungültige Aktion", 402: "Ungültige Argumente", 501: "Aktion fehlgeschlagen",
+    701: "Wechsel nicht möglich (Transition not available)", 702: "Kein Inhalt",
+    703: "Lesefehler", 704: "Format nicht abspielbar", 705: "Transport gesperrt",
+    714: "Ungültiger MIME-Typ", 715: "Box ist belegt (Content busy)",
+    716: "Ressource nicht gefunden", 718: "Ungültige InstanceID",
+}
+
+
+def upnp_fehlertext(antwort: str) -> str:
+    """
+    Macht aus der Fehlerantwort einer Box (SOAP-Fault) einen lesbaren Text, z. B.
+    'Fehler 714: Ungültiger MIME-Typ'. Frueher wurde die XML-Antwort nach 300 Zeichen
+    abgeschnitten - genau vor dem <errorCode>, sodass die Ursache im Protokoll fehlte.
+    Laesst sich die Antwort nicht lesen, kommt ihr Anfang (nur Text, ohne Tags) zurueck.
+    """
+    try:
+        wurzel = ET.fromstring(antwort)
+        werte = {e.tag.split("}")[-1]: (e.text or "").strip() for e in wurzel.iter()}
+    except ET.ParseError:
+        werte = {}
+    code, beschreibung = werte.get("errorCode", ""), werte.get("errorDescription", "")
+    if code or beschreibung:
+        if not beschreibung and code.isdigit():
+            beschreibung = UPNP_FEHLERCODES.get(int(code), "")
+        return f"Fehler {code or '?'}" + (f": {beschreibung}" if beschreibung else "")
+    # Fallback: Tags entfernen und kuerzen
+    return re.sub(r"<[^>]+>", " ", antwort).strip()[:200] or "(leere Antwort)"
+
+
 def soap_aufruf(control_url: str, service_typ: str, aktion: str,
                 argumente: dict[str, object]) -> dict[str, str]:
     """Fuehrt eine UPnP-Aktion aus und gibt die Antwortwerte als Dict zurueck."""
@@ -377,7 +411,7 @@ def soap_aufruf(control_url: str, service_typ: str, aktion: str,
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"UPnP-Aktion {aktion} fehlgeschlagen "
-                           f"(HTTP {exc.code}): {detail[:300]}") from exc
+                           f"(HTTP {exc.code}): {upnp_fehlertext(detail)}") from exc
     except (urllib.error.URLError, OSError) as exc:
         raise RuntimeError(f"Lautsprecher nicht erreichbar: {exc}") from exc
 

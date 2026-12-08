@@ -62,12 +62,18 @@
   .meldung.fehler { color:var(--fehler); }
   .meldung.ok { color:var(--ok); }
   input[type=range] { width:100%; accent-color:var(--akzent); }
-  ol.schlange { margin:0; padding-left:24px; max-height:260px; overflow:auto; }
+  ol.schlange { position:relative; margin:0; padding-left:24px; max-height:260px; overflow:auto; }
+  /* kleine Kennzeichnung der Herkunft (Dienst) */
+  .quelle { display:inline-block; font-size:12px; line-height:1; padding:3px 8px; border-radius:10px;
+            border:1px solid var(--rand); color:var(--leise); margin:2px 0; }
+  h2 .quelle { font-weight:400; margin-left:6px; }
+  ol.schlange .quelle { margin-left:6px; padding:2px 6px; font-size:11px; font-weight:400; }
   ol.schlange li { cursor:pointer; padding:2px 0; }
   ol.schlange li.aktiv { font-weight:700; color:var(--akzent); }
   .favorit { display:inline-flex; border:1px solid var(--rand); border-radius:16px; overflow:hidden; margin:0 6px 6px 0; }
   .favorit button { border:0; border-radius:0; padding:4px 10px; }
-  .favorit { align-items:center; }
+  /* gleiche Hoehe mit und ohne Bild, sonst sitzen die Favoriten schief nebeneinander */
+  .favorit { align-items:center; height:36px; box-sizing:border-box; vertical-align:top; }
   /* kleines Vorschaubild ("Briefmarke") links im Favoriten */
   .favorit img { width:28px; height:28px; object-fit:cover; margin-left:4px; border-radius:4px; flex:none; }
   dialog#favDialog { border:1px solid var(--rand); border-radius:12px; background:var(--karte);
@@ -83,6 +89,8 @@
   .regel label { font-size:13px; }
   pre.protokoll { max-height:320px; overflow:auto; margin:0; font:12px/1.4 Consolas, monospace; white-space:pre-wrap; }
   .abstand { margin-top:12px; }
+  /* feste Hoehe: eine Fehlermeldung darf Knoepfe und Favoriten nicht verschieben */
+  .boxmeldung { height:1.5em; line-height:1.5em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 </style>
 </head>
 <body>
@@ -109,6 +117,7 @@
       <div class="wachsen">
         <div class="leise" id="status">Keine Wiedergabe</div>
         <div class="titel" id="titel"></div>
+        <div><span class="quelle" id="quelle" hidden></span></div>
         <div id="interpret"></div>
         <div class="leise" id="album"></div>
         <div class="lebenszeichen" id="lebenszeichen" hidden>
@@ -120,7 +129,7 @@
         </div>
       </div>
     </div>
-    <div class="leise" id="boxMeldung"></div>
+    <div class="leise boxmeldung" id="boxMeldung"></div>
     <div class="zeile abstand transport">
       <button id="btnZurueck" title="Zurück">⏮</button>
       <button id="btnPause" title="Pause / Weiter">⏯</button>
@@ -218,7 +227,7 @@
 
   <!-- ===== Warteschlange ===== -->
   <section class="karte">
-    <h2>Warteschlange</h2>
+    <h2>Warteschlange <span class="quelle" id="schlangeQuelle" hidden></span></h2>
     <ol class="schlange" id="schlange"></ol>
     <div class="leise" id="schlangeLeer">Leer.</div>
   </section>
@@ -349,7 +358,11 @@
   <section class="karte">
     <details id="protokollBereich">
       <summary id="protokollTitel">📋 Protokoll</summary>
-      <pre class="protokoll" id="protokoll"></pre>
+      <div class="zeile">
+        <button id="btnProtokollKopieren" title="Das ganze Protokoll in die Zwischenablage kopieren">📋 Alles kopieren</button>
+        <span class="meldung" id="protokollKopiertMeldung"></span>
+      </div>
+      <pre class="protokoll abstand" id="protokoll"></pre>
     </details>
   </section>
 </main>
@@ -493,6 +506,10 @@ function anzeigen() {
   // Titel: bei eigener Wiedergabe der Warteschlangen-Name, sonst die Angaben der Box
   $("titel").textContent = laeuft ? box.titel : fremd ? (j.titel || "Unbekannter Titel") : "";
   const zeigeInfo = laeuft || fremd;
+  // Herkunft des aktuellen Titels (nur bei eigener Wiedergabe bekannt)
+  const quelleEl = $("quelle");
+  quelleEl.hidden = !(laeuft && box.dienst);
+  quelleEl.textContent = laeuft && box.dienst ? "Quelle: " + box.dienst : "";
   const unterzeile = j.sender ? `${j.interpret || ""}${j.interpret ? " · " : ""}${j.sender}` : (j.interpret || "");
   $("interpret").textContent = zeigeInfo ? unterzeile : "";
   $("album").textContent = zeigeInfo ? (j.album || "") : "";
@@ -524,7 +541,9 @@ function anzeigen() {
     $("zeiten").textContent = dauer ? `${zeitText(pos)} / ${zeitText(dauer)}` : zeitText(pos);
   }
   lebenszeichenZeigen(box, laeuft, fremd, j, f);
-  $("boxMeldung").textContent = box ? box.meldung : "";
+  const bm = $("boxMeldung");
+  bm.textContent = box ? box.meldung : "";
+  bm.title = bm.textContent;               // volle Meldung beim Daruberfahren
   // Tasten: bei eigener Wiedergabe alle, bei fremder Wiedergabe direkt an die Box
   for (const id of ["btnZurueck", "btnPause", "btnStop", "btnWeiter"]) $(id).disabled = !(laeuft || fremd);
   $("btnAbspielen").disabled = !box || !!zustand.ruhezeit;
@@ -532,20 +551,38 @@ function anzeigen() {
   // Warteschlange
   const liste = $("schlange");
   const eintraege = laeuft ? box.warteschlange : [];
-  const schluessel = eintraege.join("\n") + "#" + (box ? box.index : "");
+  const dienste = laeuft ? (box.dienste || []) : [];
+  const verschieden = [...new Set(dienste.filter(Boolean))];
+  const gemischt = verschieden.length > 1;
+  const schlangeQuelle = $("schlangeQuelle");
+  schlangeQuelle.hidden = verschieden.length === 0;
+  schlangeQuelle.textContent = verschieden.length ? "Quelle: " + verschieden.join(" + ") : "";
+  const schluessel = eintraege.join("\n") + "#" + (box ? box.index : "") + "#" + dienste.join("|");
   if (liste.dataset.inhalt !== schluessel) {
     liste.dataset.inhalt = schluessel;
     liste.innerHTML = "";
     eintraege.forEach((name, i) => {
       const li = document.createElement("li");
       li.textContent = name;
+      if (gemischt && dienste[i]) {            // nur bei gemischter Warteschlange je Eintrag anzeigen
+        const tag = document.createElement("span");
+        tag.className = "quelle";
+        tag.textContent = dienste[i];
+        li.appendChild(tag);
+      }
       if (i === box.index) li.className = "aktiv";
       li.title = "Zu diesem Titel springen";
       li.onclick = () => steuern("springe", i);
       liste.appendChild(li);
     });
     const aktiv = liste.querySelector(".aktiv");
-    if (aktiv) aktiv.scrollIntoView({ block: "nearest" });
+    // Nur die Liste selbst scrollen. scrollIntoView() wuerde auch die ganze Seite mitscrollen
+    // und den Nutzer bei jedem Titelwechsel nach unten zur Warteschlange ziehen.
+    if (aktiv) {
+      if (aktiv.offsetTop < liste.scrollTop) liste.scrollTop = aktiv.offsetTop;
+      else if (aktiv.offsetTop + aktiv.offsetHeight > liste.scrollTop + liste.clientHeight)
+        liste.scrollTop = aktiv.offsetTop + aktiv.offsetHeight - liste.clientHeight;
+    }
   }
   $("schlangeLeer").hidden = eintraege.length > 0;
 }
@@ -1011,6 +1048,38 @@ async function protokollHolen() {
       $("protokollTitel").textContent = "📋 Protokoll (Fehler!)";
   } catch (e) { /* naechster Versuch beim naechsten Takt */ }
 }
+/**
+ * Kopiert den kompletten Protokolltext in die Zwischenablage.
+ * navigator.clipboard gibt es nur in "sicheren" Seiten (https oder localhost). Die Oberflaeche
+ * wird aber meist per http://<server>:<port> geoeffnet - dann klappt nur der Umweg ueber ein
+ * unsichtbares Textfeld und document.execCommand("copy").
+ */
+async function protokollKopieren() {
+  const kopf = `Raumfeld Remote ${$("version").textContent} – Protokoll, kopiert ${new Date().toLocaleString("de-DE")}\n`;
+  const text = kopf + $("protokoll").textContent;
+  const zeilen = $("protokoll").textContent.split("\n").filter(Boolean).length;
+  let geklappt = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      geklappt = true;
+    }
+  } catch (e) { /* weiter mit dem Umweg */ }
+  if (!geklappt) {
+    const feld = document.createElement("textarea");
+    feld.value = text;
+    feld.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+    document.body.appendChild(feld);
+    feld.select();
+    try { geklappt = document.execCommand("copy"); } catch (e) { geklappt = false; }
+    feld.remove();
+  }
+  if (!zeilen) melden("protokollKopiertMeldung", "Das Protokoll ist noch leer.", true);
+  else if (geklappt) melden("protokollKopiertMeldung", `Kopiert (${zeilen} Zeilen).`);
+  else melden("protokollKopiertMeldung", "Kopieren nicht möglich – bitte den Text im Protokoll markieren (Strg+A) und mit Strg+C kopieren.", true);
+}
+$("btnProtokollKopieren").onclick = protokollKopieren;
+
 $("protokollBereich").ontoggle = () => {
   if ($("protokollBereich").open) $("protokollTitel").textContent = "📋 Protokoll";
 };

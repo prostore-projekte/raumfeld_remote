@@ -3,6 +3,35 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.19.1 – 08.12.2026
+### Behoben
+- Die Seite sprang bei jedem Titelwechsel nach unten zur Warteschlange (`scrollIntoView` scrollte die ganze Seite mit);
+  jetzt scrollt nur noch die Liste selbst
+- Eine lange Fehlermeldung unter dem Player schob Tasten und Favoriten nach unten: Die Meldung hat jetzt eine feste Zeile
+  (Rest per Tooltip)
+- Favoriten mit und ohne Vorschaubild hatten unterschiedliche Höhe und saßen schief nebeneinander: jetzt einheitlich
+
+## 0.19.0 – 08.12.2026
+### Hinzugefügt
+- **Protokoll kopieren:** Knopf „📋 Alles kopieren“ im Protokoll (Web-Oberfläche) legt das ganze Protokoll samt Kopfzeile
+  (Version, Zeitpunkt) in die Zwischenablage. Funktioniert auch bei `http://<server>:<port>` (dort gibt es keine
+  Zwischenablage-Schnittstelle, es wird ein Umweg genutzt); klappt auch das nicht, steht ein Hinweis zum Markieren da
+### Behoben
+- Fehlermeldungen der Box bei UPnP-Aktionen waren nach 300 Zeichen abgeschnitten, genau vor dem `errorCode` – die Ursache
+  fehlte im Protokoll. Jetzt steht dort z. B. „Fehler 714: Ungültiger MIME-Typ“ (`upnp.upnp_fehlertext()`)
+
+## 0.18.0 – 07.12.2026
+### Hinzugefügt
+- **Quelle (Dienst) in der Anzeige** (Web-Oberfläche): Unter dem Titel steht „Quelle: …“ für den laufenden Titel,
+  neben der Überschrift „Warteschlange“ die Quelle(n) der ganzen Liste. Bei gemischten Warteschlangen trägt jeder
+  Eintrag zusätzlich seine eigene Kennzeichnung. Werte: YouTube, YouTube Music (Link von `music.youtube.com`),
+  Tidal, Spotify (über YouTube), Datei
+- `Titel.dienst` (neues Feld, Standard leer), `Wiedergabe.dienste` / `dienst_aktuell`, im Zustand `dienste` und `dienst`
+### Hinweis
+- Bei Wiedergabe, die nicht über Raumfeld Remote gestartet wurde (Raumfeld-App, Spotify Connect), ist der Dienst
+  unbekannt: dort steht weiter „andere Quelle“ im Status, keine Kennzeichnung
+- Desktop-Programm (`gui.py`) noch ohne diese Anzeige
+
 ## 0.17.0 – 07.12.2026
 ### Hinzugefügt
 - **Favoriten mit Namensvorschlag und Vorschaubild** (Web-Oberfläche): „☆ Als Favorit“ sucht zuerst den Namen der

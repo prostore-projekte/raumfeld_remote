@@ -593,7 +593,7 @@ class Zentrale:
         if not titel:
             raise ValueError("Keine abspielbaren Tidal-Titel gefunden.")
         protokoll(f"{wer}: Tidal {beschreibung} ({len(titel)} Titel) auf {box.renderer.name}")
-        liste = [Titel(f"{TIDAL_PRAEFIX}{kennung}", name) for kennung, name in titel]
+        liste = [Titel(f"{TIDAL_PRAEFIX}{kennung}", name, "Tidal") for kennung, name in titel]
         meldung = self._liste_starten(box, liste, zufall, wer)
         return f"Tidal: {beschreibung} – {meldung}"
 
@@ -651,7 +651,7 @@ class Zentrale:
             raise ValueError("Die Playlist enthält keine lesbaren Titel.")
         protokoll(f"{wer}: Spotify-Playlist ({len(namen)} Titel) über YouTube auf {box.renderer.name}")
         # "ytsearch1:" laesst yt-dlp erst beim Abspielen den ersten Treffer suchen
-        liste = [Titel(f"ytsearch1:{n}", n) for n in namen]
+        liste = [Titel(f"ytsearch1:{n}", n, "Spotify (über YouTube)") for n in namen]
         return self._liste_starten(box, liste, zufall, wer)
 
     def spotify_connect_abspielen(self, geraet_id: str, playlist_id: str, wer: str) -> str:
@@ -774,6 +774,9 @@ class Zentrale:
                     "meldung": box.meldung,
                     "gestartet_von": box.gestartet_von,
                     "warteschlange": titel_liste if laeuft else [],
+                    # Herkunft (Dienst) jedes Titels und des aktuellen Titels - fuer die Anzeige
+                    "dienste": box.wiedergabe.dienste if laeuft else [],
+                    "dienst": box.wiedergabe.dienst_aktuell if laeuft else "",
                     "index": index,
                     "jetzt": box.jetzt,
                     "vorbereitung": bool(laeuft and box.wiedergabe.vorbereitung),

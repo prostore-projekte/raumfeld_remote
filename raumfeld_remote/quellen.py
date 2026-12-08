@@ -24,6 +24,7 @@ class Titel:
     """Ein Eintrag der Warteschlange."""
     quelle: str   # YouTube-URL, "ytsearch1:..." oder lokaler Dateipfad
     titel: str    # Anzeigename
+    dienst: str = ""   # Herkunft fuer die Anzeige: "YouTube", "YouTube Music", "Tidal", "Datei", ...
 
 
 # ---------------------------------------------------------------------------
@@ -107,7 +108,7 @@ def titel_liste_aufbauen(eingaben: list[str], cookie_args: list[str],
         # Lokale Datei?
         pfad = os.path.expanduser(eintrag)
         if os.path.isfile(pfad):
-            titel_liste.append(Titel(os.path.abspath(pfad), os.path.basename(pfad)))
+            titel_liste.append(Titel(os.path.abspath(pfad), os.path.basename(pfad), "Datei"))
             continue
 
         # Spotify-Links koennen yt-dlp nicht (DRM) -> klare Meldung statt Raetselraten
@@ -118,6 +119,10 @@ def titel_liste_aufbauen(eingaben: list[str], cookie_args: list[str],
         if ytdlp is None:
             fehler.append("yt-dlp wurde nicht gefunden (siehe Reiter „Einstellungen“).")
             break
+
+        # Herkunft merken: Links von music.youtube.com gelten als "YouTube Music",
+        # alles andere (auch Suchbegriffe) als "YouTube"
+        dienst = "YouTube Music" if "music.youtube.com" in eintrag else "YouTube"
 
         # Kein Link -> als Suchbegriff behandeln
         if "://" not in eintrag:
@@ -145,7 +150,7 @@ def titel_liste_aufbauen(eingaben: list[str], cookie_args: list[str],
             if video_id:
                 titel_liste.append(Titel(
                     f"https://www.youtube.com/watch?v={video_id}",
-                    name or video_id))
+                    name or video_id, dienst))
                 gefunden += 1
         if not gefunden:
             meldung = proc.stderr.strip().splitlines()
