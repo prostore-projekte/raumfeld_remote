@@ -188,6 +188,11 @@ class Wiedergabe:
                 self._wecker.clear()
                 self._index = self._sprung   # waehrenddessen Weiter/Zurueck gedrueckt
                 continue
+            if titel.quelle in self.server.nicht_verfuegbar:
+                # Geloescht/privat: gar nicht erst an den Lautsprecher geben (spart ~50 s Wartezeit)
+                self.bei_meldung(f"„{titel.titel}“ ist nicht mehr verfügbar – übersprungen.")
+                self._index += 1
+                continue
             try:
                 try:
                     avt(self.renderer, "Stop")   # alte Wiedergabe beenden
@@ -202,7 +207,7 @@ class Wiedergabe:
                 self._index += 1
                 continue
 
-            ergebnis = self._warte_auf_ende()
+            ergebnis = self._warte_auf_ende(f"{self.praefix}{self._index}")
             if ergebnis == "stopp":
                 natuerliches_ende = False
                 break
@@ -240,7 +245,7 @@ class Wiedergabe:
         zeitgeber.daemon = True
         zeitgeber.start()
 
-    def _warte_auf_ende(self, start_timeout: float = 45.0) -> str:
+    def _warte_auf_ende(self, nummer: str = "", start_timeout: float = 45.0) -> str:
         """
         Wartet, bis der Titel zu Ende ist.
         Rueckgabe: "ende" | "sprung" | "stopp" | "nicht_gestartet"
@@ -271,5 +276,7 @@ class Wiedergabe:
                     self._box_werte_protokollieren()
             elif gestartet and zustand in ("STOPPED", "NO_MEDIA_PRESENT"):
                 return "ende"
-            elif not gestartet and time.monotonic() - beginn > start_timeout:
+            elif not gestartet and (time.monotonic() - beginn > start_timeout
+                                    or nummer in self.server.leer):
+                # Zeit abgelaufen, oder der Stream endete ohne Daten (kein Grund, weiter zu warten)
                 return "nicht_gestartet"

@@ -3,6 +3,18 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.21.1 – 08.12.2026
+### Behoben
+- Gelöschte, private oder gesperrte YouTube-Titel („Video unavailable“, „Private video“) werden jetzt sofort übersprungen,
+  ohne sie an den Lautsprecher zu geben. Vorher kostete jeder ca. 50 Sekunden Stille (Box wartete auf Daten)
+- Endet ein Stream ohne ein einziges Byte, wartet der Player nicht mehr 45 Sekunden auf den Start, sondern geht gleich weiter
+
+## 0.21.0 – 08.12.2026
+### Geändert
+- **Tidal:** Die Playlist-Auswahl ist jetzt eine Liste mit Vorschaubild („Briefmarke“) statt einer Aufklappliste.
+  Klick wählt, erneuter Klick hebt die Wahl auf; ohne Bild erscheint ein Platzhalter (♥ bei „Meine Titel“, sonst ♪).
+  Die Bild-Adresse kommt von `tidalapi` (`playlist.image`), ersatzweise aus der Bild-ID gebaut (`tidal.playlist_bild`)
+
 ## 0.20.0 – 08.12.2026
 ### Hinzugefügt
 - **Lautstärkeabgleich** (Einstellungen → Stream, standardmäßig an): ffmpeg-Filter `loudnorm` (EBU R128, ca. −16 LUFS)
