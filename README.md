@@ -62,9 +62,9 @@ Hinweis: Das Passwort lässt sich aus Sicherheitsgründen nur **direkt am Server
 
 ### Schritt 4: Lautsprecher finden
 1. Oben in der Oberfläche auf **🔍 Suchen** klicken und kurz warten.
-2. Danach die Liste links daneben aufklappen – dort sollten die Lautsprecher stehen (z. B. „Speaker Büro“).
+2. Der gewählte Lautsprecher steht klein oben im Player. Ändern: **⚙ → Lautsprecher** (dort auch **🔍 Suchen**) – dort sollten die Lautsprecher stehen (z. B. „Speaker Büro“).
 3. **Stehen die Lautsprecher nicht in der Liste**, weil sie in einem anderen Netz hängen (z. B. über VPN):
-   - Unten **⚙ Einstellungen** aufklappen → bei **„Weitere Netze für die Suche“** das Netz der Lautsprecher eintragen,
+   - Oben rechts im Player **⚙ Einstellungen** öffnen (Reiter **Lautsprecher**) → bei **„Weitere Netze für die Suche“** das Netz der Lautsprecher eintragen,
      z. B. `192.168.20.0/24` → **Einstellungen speichern**. Die Suche startet dann von selbst.
    - Hilft das nicht: unter **⚙ Einstellungen → „Gerät per URL hinzufügen“** die Geräte-Adresse der Box eintragen
      (sieht etwa so aus: `http://192.168.20.145:54631/….xml`; die IT kennt sie bzw. sie steht im Protokoll).
@@ -72,10 +72,10 @@ Hinweis: Das Passwort lässt sich aus Sicherheitsgründen nur **direkt am Server
    Es verschwindet für alle aus der Liste (rückgängig unter ⚙ Einstellungen → „Ausgeblendete Geräte“).
 
 ### Schritt 5: Optional einstellen
-Alles unten auf der Seite, gilt für alle:
+Alles im Fenster **⚙ Einstellungen** (oben rechts im Player), gilt für alle:
 - **⚙ Einstellungen → Ruhezeiten:** z. B. Montag bis Freitag 21:00–07:00 – dann wird laufende Musik automatisch
   gestoppt und Abspielen gesperrt. **+ Ruhezeit hinzufügen**, Tage anhaken, Zeiten eintragen, **Einstellungen speichern**.
-- **🔑 Konten:** Anmeldung bei YouTube, Spotify und Tidal (nur nötig, wenn ihr eigene Playlists/Konten nutzen wollt).
+- **Konten (Reiter in den Einstellungen):** Anmeldung bei YouTube, Spotify und Tidal (nur nötig, wenn ihr eigene Playlists/Konten nutzen wollt).
   Siehe [Konten einrichten](#konten-einrichten-spotify-tidal-youtube).
 
 ### Schritt 6: Adresse an die Kolleginnen und Kollegen geben
@@ -115,7 +115,9 @@ Die Einstellungen in `C:\ProgramData\RaumfeldRemote` bleiben dabei erhalten (fü
 - **Eigene Playlists:** Karte „Eigene Playlists“ → „Neue Playlist“: Name vergeben und Playlists von YouTube, Tidal und Spotify hinzufügen, Reihenfolge mit ↑/↓. Abspielen mit „▶“. Neue Titel in den Original-Playlists kommen automatisch dazu.
 - **Lautstärkeabgleich:** Einstellungen → Stream. Gleicht laute und leise Titel aneinander an. Bei Bedarf abschalten.
 - **Dienst neu starten:** Einstellungen → „🔄 Dienst neu starten“.
-- **Protokoll kopieren:** Unten bei „Protokoll“ den Knopf „📋 Alles kopieren“ drücken und den Text zum Beispiel in eine E-Mail einfügen – so lassen sich Fehler schnell weitergeben.
+- **Protokoll kopieren:** Oben rechts im Player auf den Käfer **🐞** klicken, dann „📋 Alles kopieren“ drücken und den Text zum Beispiel in eine E-Mail einfügen – so lassen sich Fehler schnell weitergeben.
+- **Handbuch:** Oben rechts im Player auf **?** klicken. Das Handbuch öffnet sich als kleines Fenster, das den Player nicht verdeckt (verschiebbar), mit Suche und Bildern. Als eigene Seite: `/handbuch`.
+- **Aufbau der Seite (ab 0.23.0):** Oben der Player (mit Vorschaubild, gewähltem Lautsprecher und den Symbolen 🐞 ⚙ ?) und daneben die Warteschlange; darunter die Dienste YouTube, Tidal, Spotify und „Meine Playlists“ nebeneinander – der angeklickte wird groß, die anderen werden klein.
 - **Quelle:** Unter dem Titel steht, von welchem Dienst er kommt (YouTube, YouTube Music, Tidal, Spotify über YouTube, Datei); neben „Warteschlange“ steht die Quelle der ganzen Liste. Bei Wiedergabe aus der Raumfeld-App ist der Dienst nicht bekannt.
 - **☆ Als Favorit:** Speichert den Link als Knopf zum schnellen Wiederabspielen (für alle sichtbar). Der Name der Playlist und ihr kleines Bild werden automatisch vorgeschlagen; den Namen kannst du ändern. Findet sich kein passender Name, wählst du selbst einen. (Bei Spotify- und Tidal-Links gibt es keinen Vorschlag.)
 
@@ -156,7 +158,7 @@ War die Box ausgeschaltet oder neu gestartet, findet das Programm sie meist bei 
 1. Ist der richtige Lautsprecher gewählt? Ist die Lautstärke über 0?
 2. Ist gerade eine Ruhezeit?
 3. ⏹ Stopp und erneut ▶ Abspielen.
-4. Hilft das nicht: unten **📋 Protokoll** aufklappen und die letzten Zeilen (oder einen Screenshot) an die IT schicken.
+4. Hilft das nicht: oben im Player den Käfer **🐞** öffnen und das Protokoll mit „📋 Alles kopieren“ (oder einen Screenshot) an die IT schicken.
 
 **Passwort vergessen.** Siehe [Für Administratoren](#passwort-vergessen).
 
@@ -185,7 +187,7 @@ Einzelplatz-Variante (siehe unten) und richtet keinen Dienst ein.
 neuen Port; die Startmenü-Verknüpfung passt sich an. Die Firewall-Regel gilt für das Programm, also auch für neue Ports.
 
 ### Lautsprecher in anderen Netzen (VPN/Router)
-- Die normale Suche (SSDP-Multicast) erreicht nur das eigene Netz. Für weitere Netze (⚙ Einstellungen → Netzwerk)
+- Die normale Suche (SSDP-Multicast) erreicht nur das eigene Netz. Für weitere Netze (⚙ Einstellungen → Lautsprecher → Netzwerk)
   fragt der Dienst jede Adresse einzeln an. Im Protokoll steht, wie viele Adressen angefragt wurden und welche
   geantwortet haben. Raumfeld-Boxen haben im bisherigen Test über VPN **nicht** darauf geantwortet.
 - Deshalb merkt sich der Dienst jedes gefundene oder per URL eingetragene Gerät und fragt es bei jeder Suche direkt ab.
@@ -195,7 +197,7 @@ neuen Port; die Startmenü-Verknüpfung passt sich an. Die Firewall-Regel gilt f
   neue Adresse automatisch ein.
 
 ### Konten einrichten (Spotify, Tidal, YouTube)
-Alle unter **🔑 Konten** in der Web-Oberfläche; jeweils **ein gemeinsames Konto für alle**, der Zugang bleibt gespeichert.
+Alle unter **⚙ Einstellungen → Konten** in der Web-Oberfläche; jeweils **ein gemeinsames Konto für alle**, der Zugang bleibt gespeichert.
 
 **YouTube** (optional, z. B. für eigene Playlists): eine `cookies.txt` (Netscape-Format, z. B. mit der
 Browser-Erweiterung „Get cookies.txt LOCALLY“ exportiert) hochladen.

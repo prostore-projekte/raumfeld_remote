@@ -102,6 +102,11 @@ class Wiedergabe:
         return self._titel[self._index].dienst if 0 <= self._index < len(self._titel) else ""
 
     @property
+    def quelle_aktuell(self) -> str:
+        """Quelle (Link) des Titels, der gerade an der Reihe ist (leer, wenn unbekannt)."""
+        return self._titel[self._index].quelle if 0 <= self._index < len(self._titel) else ""
+
+    @property
     def laeuft(self) -> bool:
         """True, solange der Wiedergabe-Thread arbeitet."""
         return bool(self._thread and self._thread.is_alive() and not self._ende)

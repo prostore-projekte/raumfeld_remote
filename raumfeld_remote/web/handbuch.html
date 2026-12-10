@@ -1,0 +1,317 @@
+<!doctype html>
+<!--
+  handbuch.html - Handbuch von Raumfeld Remote.
+  Wird im schwebenden Fenster der Startseite (iframe) und unter /handbuch im eigenen Tab gezeigt.
+  Bilder liegen in web/handbuch/ und werden mit entwicklung/handbuch_bilder.py aus der echten Oberflaeche erzeugt
+  (mit Beispieldaten). Reines HTML/CSS/JavaScript, keine externen Bibliotheken.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handbuch – Raumfeld Remote</title>
+<style>
+  :root { --bg:#fff; --text:#1d2330; --leise:#6b7280; --akzent:#2f6fde; --rand:#d6d9e0; --box:#f4f5f7; --warn:#fff4d6; --warn-text:#7a5300; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1e232b; --text:#e6e9ef; --leise:#9aa3b2; --rand:#353b46; --box:#14171c; --warn:#3a3017; --warn-text:#ffd98a; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 "Segoe UI", system-ui, sans-serif; }
+  .kopf { position:sticky; top:0; background:var(--bg); border-bottom:1px solid var(--rand); padding:10px 16px; z-index:2; }
+  .kopf h1 { font-size:18px; margin:0 0 6px; }
+  .kopf input { width:100%; padding:8px 10px; border:1px solid var(--rand); border-radius:8px; background:transparent; color:inherit; font:inherit; }
+  main { padding:8px 16px 40px; max-width:900px; margin:0 auto; }
+  nav.inhalt { background:var(--box); border:1px solid var(--rand); border-radius:10px; padding:10px 16px; margin:12px 0; }
+  nav.inhalt ol { margin:4px 0 0; padding-left:22px; columns:2 220px; }
+  a { color:var(--akzent); }
+  section.kapitel { padding:6px 0 4px; border-bottom:1px solid var(--rand); scroll-margin-top:90px; }
+  section.kapitel:target > h2 { background:var(--warn); color:var(--warn-text); border-radius:6px; padding-left:8px; }
+  h2 { font-size:19px; margin:18px 0 6px; }
+  h3 { font-size:15px; margin:14px 0 4px; }
+  p, li { margin:6px 0; }
+  img.bild { display:block; max-width:100%; height:auto; border:1px solid var(--rand); border-radius:8px; margin:10px 0; }
+  figure { margin:0; } figcaption { font-size:13px; color:var(--leise); margin-top:-4px; }
+  .tipp, .achtung { border-radius:8px; padding:8px 12px; margin:10px 0; }
+  .tipp { background:var(--box); border:1px solid var(--rand); }
+  .achtung { background:var(--warn); color:var(--warn-text); }
+  code, kbd { background:var(--box); border:1px solid var(--rand); border-radius:4px; padding:0 4px; font-size:13px; }
+  table { border-collapse:collapse; width:100%; margin:8px 0; font-size:14px; }
+  th, td { border:1px solid var(--rand); padding:5px 8px; text-align:left; vertical-align:top; }
+  th { background:var(--box); }
+  .nr { display:inline-block; min-width:20px; height:20px; border-radius:10px; background:#d6336c; color:#fff; font:700 12px/20px sans-serif; text-align:center; }
+  .leer { display:none; color:var(--leise); padding:20px 0; }
+  .nachoben { font-size:13px; float:right; }
+</style>
+</head>
+<body>
+<div class="kopf">
+  <h1>📖 Handbuch</h1>
+  <input type="search" id="suche" placeholder="Im Handbuch suchen … (z. B. Tidal, Ruhezeit, Lautstärke)" aria-label="Im Handbuch suchen">
+</div>
+
+<main id="seite">
+<nav class="inhalt" id="inhalt"><strong>Inhalt</strong><ol id="inhaltsliste"></ol></nav>
+<div class="leer" id="leer">Nichts gefunden. Anderen Suchbegriff versuchen.</div>
+
+<!-- ============================================================ 1 -->
+<section class="kapitel" id="schnellstart">
+<h2>Schnellstart</h2>
+<ol>
+  <li>Oben im Player steht klein der <b>gewählte Lautsprecher</b>. Stimmt er nicht: ⚙ → <i>Lautsprecher</i> → anderen wählen oder <i>Suchen</i>.</li>
+  <li>Unter dem Player den Dienst anklicken (<b>YouTube</b>, <b>Tidal</b>, <b>Spotify</b> oder <b>Meine Playlists</b>) – er wird groß, die anderen schrumpfen.</li>
+  <li>Bei YouTube einen Link, eine Playlist oder einen Suchbegriff einfügen und <b>▶ Abspielen</b> drücken. Nach ca. 10 Sekunden beginnt die Musik.</li>
+  <li>Mit ⏮ ⏯ ⏹ ⏭ und dem Lautstärke-Regler im Player steuern. In der <b>Warteschlange</b> daneben lässt sich jeder Titel direkt anklicken.</li>
+  <li>Tidal und Spotify müssen einmalig unter ⚙ → <i>Konten</i> verbunden werden.</li>
+</ol>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="kapitel" id="uebersicht">
+<h2>Die Oberfläche im Überblick</h2>
+<p>Oben links der <b>Player</b>, rechts daneben die <b>Warteschlange</b>, darunter die <b>Dienste</b> nebeneinander.
+Einstellungen, Protokoll und dieses Handbuch öffnen sich als Fenster über die Symbole oben rechts im Player.</p>
+<a href="handbuch/uebersicht.png" target="_blank"><img class="bild" src="handbuch/uebersicht.png" alt="Übersicht mit nummerierten Bereichen" loading="lazy"></a>
+<table>
+  <tr><th>Nr.</th><th>Bereich</th><th>Was hier passiert</th></tr>
+  <tr><td><span class="nr">1</span></td><td>Gewählter Lautsprecher</td><td>Zeigt nur an, <i>auf welchem Gerät</i> gespielt wird. Ändern: ⚙ → Lautsprecher.</td></tr>
+  <tr><td><span class="nr">2</span></td><td>🐞 Protokoll</td><td>Fehlersuche. Rot umrandet, wenn Fehlermeldungen vorliegen.</td></tr>
+  <tr><td><span class="nr">3</span></td><td>⚙ Einstellungen</td><td>Lautsprecher, Konten, Ruhezeiten, Stream, Ports, Passwort.</td></tr>
+  <tr><td><span class="nr">4</span></td><td>? Handbuch</td><td>Dieses Fenster. Es verdeckt den Player nicht und lässt sich am Kopf verschieben und in der Größe ändern.</td></tr>
+  <tr><td><span class="nr">5</span></td><td>Vorschaubild</td><td>Bild des aktuellen Titels, soweit verfügbar (siehe <a href="#player">Player</a>).</td></tr>
+  <tr><td><span class="nr">6</span></td><td>Titel &amp; Status</td><td>Was gerade läuft, von wem gestartet, aus welchem Dienst, Fortschritt.</td></tr>
+  <tr><td><span class="nr">7</span></td><td>Steuerung</td><td>Zurück, Pause/Weiter, Stop, Nächster Titel.</td></tr>
+  <tr><td><span class="nr">8</span></td><td>Lautstärke</td><td>Lautstärke des gewählten Lautsprechers.</td></tr>
+  <tr><td><span class="nr">9</span></td><td>Warteschlange</td><td>Alle Titel der laufenden Liste; Anklicken springt dorthin.</td></tr>
+  <tr><td><span class="nr">10</span></td><td>Dienste</td><td>YouTube, Tidal, Spotify, Meine Playlists – der angeklickte ist groß.</td></tr>
+</table>
+<div class="tipp">Alle Benutzer sehen denselben Zustand (was läuft, Warteschlange). Einstellungen und Konten gelten für alle.</div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="kapitel" id="lautsprecher">
+<h2>Lautsprecher: Welche Geräte gibt es und wie werden sie gefunden?</h2>
+<p>Das Programm spricht Geräte an, die sich im Netzwerk als <b>UPnP-/DLNA-Wiedergabegerät</b> (MediaRenderer) melden.
+Entwickelt und getestet wurde es mit <b>Teufel-Raumfeld-Lautsprechern</b>. Andere Geräte, etwa Fernseher oder AV-Receiver,
+können ebenfalls in der Liste auftauchen. Ob sie den Stream tatsächlich abspielen, hängt vom Gerät ab – dazu habe ich keine gesicherten Informationen.
+Wie sich <b>Zonen</b> (zusammengeschaltete Raumfeld-Lautsprecher) verhalten, ist nicht ausführlich geprüft; im Zweifel den einzelnen Lautsprecher wählen.</p>
+<a href="handbuch/einstellungen-lautsprecher.png" target="_blank"><img class="bild" src="handbuch/einstellungen-lautsprecher.png" alt="Einstellungen, Reiter Lautsprecher" loading="lazy"></a>
+<h3>Gerät wählen</h3>
+<p>⚙ → <i>Lautsprecher</i> → Auswahlliste. Ein <b>▶</b> hinter dem Namen heißt: Auf diesem Gerät läuft gerade etwas über das Programm.</p>
+<h3>Suchen</h3>
+<p><b>🔍 Suchen</b> startet die Suche im Netzwerk neu (SSDP). Beim Start des Dienstes läuft sie automatisch; einmal gefundene Geräte merkt sich das Programm.</p>
+<h3>Geräte in anderen Netzen</h3>
+<p>Liegen die Lautsprecher in einem anderen Netz als der Server (z. B. <code>192.168.20.0/24</code>), antwortet die Suche oft nicht.
+Dann das Netz unter <i>Netzwerk → Weitere Netze für die Suche</i> eintragen (eins pro Zeile) und speichern. Alternativ ein Gerät
+<i>per URL hinzufügen</i> (Adresse der Gerätebeschreibung, z. B. <code>http://192.168.20.145:60092/….xml</code>).</p>
+<p>Ändert sich der Port einer Box, versucht das Programm, sie unter dem neuen Port wiederzufinden; das kann einen Moment dauern.</p>
+<h3>Geräte ausblenden</h3>
+<p><b>🚫 Ausblenden</b> nimmt das gewählte Gerät aus der Liste (z. B. einen Fernseher). Zurückholen: im selben Reiter unter <i>Ausgeblendete Geräte</i>.</p>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="kapitel" id="player">
+<h2>Der Player</h2>
+<a href="handbuch/player.png" target="_blank"><img class="bild" src="handbuch/player.png" alt="Player" loading="lazy"></a>
+<ul>
+  <li><b>Status</b>: „Startet“, „Spielt“, „Pausiert“, „Titel wird vorbereitet … (ca. 10 s)“. Läuft etwas über die Raumfeld-App, steht dort „andere Quelle“.</li>
+  <li><b>Quelle</b>: Dienst des aktuellen Titels (z. B. YouTube Music, Tidal, Spotify über YouTube).</li>
+  <li><b>Lebenszeichen</b>: Der Punkt zeigt, ob alles läuft – grün pulsierend: Daten fließen; gelb: Problem; grau: wartet.</li>
+  <li><b>Fortschritt</b>: Laufzeit und Länge des Titels, soweit bekannt.</li>
+  <li><b>⏮ ⏯ ⏹ ⏭</b>: voriger Titel, Pause/Weiter, Stop, nächster Titel.</li>
+  <li><b>Lautstärke</b>: gilt für den gewählten Lautsprecher (0–100).</li>
+  <li><b>Vorschaubild</b>: Meldet der Lautsprecher ein Cover, wird es gezeigt. Bei YouTube-Titeln nimmt das Programm sonst das YouTube-Vorschaubild.
+      Für Tidal- und Spotify-Titel gibt es derzeit kein Bild.</li>
+</ul>
+<div class="tipp">Zwischen zwei Titeln kann eine Pause von einigen Sekunden entstehen, weil der Lautsprecher seinen Puffer erst ausspielt, bevor der nächste Titel startet.
+Ein nahtloser Wechsel ist derzeit nicht eingebaut.</div>
+<div class="tipp"><b>Lautstärkeabgleich:</b> Laute und leise gemasterte Titel werden aneinander angeglichen (Einstellung unter ⚙ → Allgemein → Stream).</div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="kapitel" id="warteschlange">
+<h2>Die Warteschlange</h2>
+<a href="handbuch/warteschlange.png" target="_blank"><img class="bild" src="handbuch/warteschlange.png" alt="Warteschlange" loading="lazy"></a>
+<p>Rechts neben dem Player steht die Liste der Titel. Der aktuelle Titel ist blau und fett. <b>Titel anklicken</b>, um direkt dorthin zu springen.
+Das Schild neben der Überschrift nennt den Dienst; bei gemischten Playlists steht er zusätzlich bei jedem Titel.</p>
+<p>Titel, die bei YouTube gelöscht, privat oder gesperrt sind, werden automatisch übersprungen; im Player erscheint ein kurzer Hinweis.</p>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="kapitel" id="youtube">
+<h2>YouTube / YouTube Music</h2>
+<a href="handbuch/youtube.png" target="_blank"><img class="bild" src="handbuch/youtube.png" alt="YouTube-Fenster" loading="lazy"></a>
+<ol>
+  <li><b>YouTube</b> anklicken.</li>
+  <li>Eingeben: ein Link zu einem Titel oder einer Playlist (<code>music.youtube.com</code> oder <code>youtube.com</code>), ein Suchbegriff (der erste Treffer wird gespielt) oder
+      mehrere Zeilen mit je einem Eintrag. Auch ein Dateipfad auf dem Server ist möglich.</li>
+  <li><b>▶ Abspielen</b>.</li>
+</ol>
+<ul>
+  <li><b>Nur diesen Titel</b>: Bei einem Link wie <code>watch?v=…&amp;list=…</code> nur dieses Lied statt der ganzen Playlist.</li>
+  <li><b>Zufällige Reihenfolge</b>: mischt die Titel.</li>
+  <li>Große Playlists: Die ersten 25 Titel starten sofort, der Rest wird im Hintergrund nachgeladen.</li>
+  <li>Spotify-Links gehen hier nicht (Spotify-Audio ist geschützt) – dafür den Bereich <a href="#spotify">Spotify</a> nutzen.</li>
+</ul>
+<h3>Favoriten</h3>
+<p><b>☆ Als Favorit</b> speichert den eingegebenen Link. Das Programm schlägt Namen und Vorschaubild vor (z. B. den Namen der Playlist), beides lässt sich ändern.
+Favoriten erscheinen als Knöpfe unter dem Eingabefeld: ▶ spielt sie ab, ✕ entfernt sie (für alle Benutzer).</p>
+<p>Private Playlists und „Gefällt mir“ brauchen ein <a href="#konten">YouTube-Konto (cookies.txt)</a>.</p>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="kapitel" id="tidal">
+<h2>Tidal</h2>
+<a href="handbuch/tidal.png" target="_blank"><img class="bild" src="handbuch/tidal.png" alt="Tidal-Fenster" loading="lazy"></a>
+<p>Voraussetzung: Tidal-Konto einmalig unter ⚙ → Konten verbinden (<a href="#konten">siehe Konten</a>).</p>
+<ul>
+  <li>Eine <b>Playlist</b> mit Vorschaubild anklicken (nochmals anklicken hebt die Auswahl auf); <i>♥ Meine Titel</i> sind die eigenen Tidal-Favoriten. <b>↻</b> lädt die Liste neu.</li>
+  <li>Oder ins Textfeld einen <b>Suchbegriff</b> oder einen <b>Tidal-Link</b> (Playlist, Album, Titel, Interpret) eingeben. Das Textfeld hat Vorrang vor der Auswahl.</li>
+  <li><b>▶ Abspielen</b> spielt auf dem gewählten Lautsprecher. Der Ton kommt direkt von Tidal; die Qualität (Verlustfrei/FLAC oder Hoch/AAC 320) steht unter ⚙ → Konten.</li>
+</ul>
+<div class="achtung">Das Programm nutzt dafür die inoffizielle Bibliothek <code>tidalapi</code>. Ändert Tidal etwas an seiner Schnittstelle, kann die Anbindung ausfallen, bis das Programm aktualisiert wird.</div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="kapitel" id="spotify">
+<h2>Spotify</h2>
+<a href="handbuch/spotify.png" target="_blank"><img class="bild" src="handbuch/spotify.png" alt="Spotify-Fenster" loading="lazy"></a>
+<p>Voraussetzung: Client-ID eintragen und anmelden (<a href="#konten">siehe Konten</a>). Zwei Wege stehen zur Wahl:</p>
+<table>
+  <tr><th>Weg</th><th>So funktioniert er</th><th>Gut zu wissen</th></tr>
+  <tr><td><b>Auf dem Raumfeld-Lautsprecher</b></td>
+      <td>Das Programm liest die Titelnamen der Spotify-Playlist und sucht jeden Titel bei YouTube. Gespielt wird der YouTube-Treffer.</td>
+      <td>Nicht das Spotify-Original: Klang und Version können abweichen, manchmal wird ein falscher Treffer gefunden. Lässt sich mit anderen Diensten mischen (<a href="#playlists">Meine Playlists</a>).</td></tr>
+  <tr><td><b>Spotify Connect</b></td>
+      <td>Spotify spielt selbst auf einem Spotify-Connect-Gerät. Das Programm schaltet nur Playlist, Pause, Weiter und Zurück.</td>
+      <td>Spotify Premium nötig. Gesteuert wird mit den Tasten im Spotify-Fenster.</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="kapitel" id="playlists">
+<h2>Meine Playlists (Dienste mischen)</h2>
+<a href="handbuch/playlists.png" target="_blank"><img class="bild" src="handbuch/playlists.png" alt="Meine Playlists" loading="lazy"></a>
+<p>Hier lassen sich Playlists von <b>YouTube, Tidal und Spotify</b> zu <b>einer</b> Playlist im Programm zusammenfassen.
+Gespeichert werden nur <b>Verweise</b>: Neue Titel in den Original-Playlists kommen beim nächsten Abspielen automatisch dazu.</p>
+<a href="handbuch/playlist-dialog.png" target="_blank"><img class="bild" src="handbuch/playlist-dialog.png" alt="Playlist zusammenstellen" loading="lazy"></a>
+<ol>
+  <li><b>＋ Neue Playlist</b>, Namen vergeben.</li>
+  <li>Unter <i>Hinzufügen</i> eine Playlist wählen (YouTube-Favoriten, Tidal, Spotify – soweit verbunden) oder einen YouTube-/Tidal-Link einfügen und <b>Hinzufügen</b>.</li>
+  <li>Mit ↑ und ↓ die Reihenfolge ändern, mit ✕ Einträge entfernen. <b>Speichern</b>.</li>
+  <li>Abspielen mit <b>▶</b>; ✎ bearbeitet, ✕ löscht die Playlist (die Originale bei den Diensten bleiben unberührt).</li>
+</ol>
+<ul>
+  <li>Der erste lesbare Eintrag startet sofort, die übrigen werden im Hintergrund nachgeladen. Ein Titel, der in mehreren Playlists steht, kommt nur einmal vor.</li>
+  <li>Kann ein Eintrag nicht gelesen werden (z. B. Tidal nicht verbunden), wird er übersprungen und in der Meldung genannt.</li>
+  <li><b>Zufällige Reihenfolge</b>: Die Reihenfolge der Einträge wird gewürfelt, die später geladenen Titel werden gemischt. Der zuerst gestartete Eintrag ist in sich gemischt, aber nicht mit den anderen durchmischt.</li>
+  <li>Spotify-Einträge laufen über die YouTube-Suche (siehe <a href="#spotify">Spotify</a>).</li>
+</ul>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="kapitel" id="konten">
+<h2>Konten (YouTube, Spotify, Tidal)</h2>
+<a href="handbuch/einstellungen-konten.png" target="_blank"><img class="bild" src="handbuch/einstellungen-konten.png" alt="Einstellungen, Reiter Konten" loading="lazy"></a>
+<p>⚙ → <i>Konten</i>. Der Zugang wird einmal eingerichtet, auf dem Server gespeichert und gilt für <b>alle Benutzer</b>. Er bleibt nach Neustart und Update erhalten.
+Passwörter speichert das Programm nicht; die Anmeldung läuft immer über die Seite des jeweiligen Dienstes.</p>
+<h3>YouTube (optional)</h3>
+<p>Nur nötig für private Playlists oder „Gefällt mir“. Eine <code>cookies.txt</code> (Netscape-Format, z. B. mit der Browser-Erweiterung „Get cookies.txt LOCALLY“ exportiert) hochladen. <i>Entfernen</i> löscht sie wieder.</p>
+<h3>Spotify</h3>
+<ol>
+  <li>Auf <code>developer.spotify.com/dashboard</code> eine App anlegen; als Redirect-URI <code>http://127.0.0.1:8888/callback</code> eintragen.</li>
+  <li>Die <b>Client-ID</b> der App hier einfügen und <i>Speichern</i>.</li>
+  <li><i>Bei Spotify anmelden</i>. Nach der Anmeldung zeigt der Browser „Seite nicht erreichbar“ (127.0.0.1:8888) – das ist richtig. Die <b>komplette Adresse</b> aus der Adresszeile kopieren, ins Feld einfügen und <i>Anmeldung abschließen</i>.</li>
+</ol>
+<h3>Tidal</h3>
+<ol>
+  <li><i>Bei Tidal anmelden</i>. Es erscheinen ein Link und ein Code.</li>
+  <li>Den Link öffnen (geht auch am Handy), bei Tidal anmelden und den Code bestätigen. Die Seite merkt die Anmeldung automatisch.</li>
+  <li>Qualität der Quelle wählen: <i>Verlustfrei (FLAC)</i> oder <i>Hoch (AAC 320 kbit/s)</i>.</li>
+</ol>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="kapitel" id="einstellungen">
+<h2>Einstellungen (Reiter „Allgemein“)</h2>
+<a href="handbuch/einstellungen-allgemein.png" target="_blank"><img class="bild" src="handbuch/einstellungen-allgemein.png" alt="Einstellungen, Reiter Allgemein" loading="lazy"></a>
+<table>
+  <tr><th>Einstellung</th><th>Bedeutung</th></tr>
+  <tr><td><b>Ruhezeiten</b></td><td>In diesen Zeiten wird laufende Musik gestoppt und das Abspielen gesperrt. Endet eine Zeit vor ihrem Beginn (z. B. 22:00–07:00), gilt sie über Mitternacht. Pro Regel sind Wochentage wählbar.</td></tr>
+  <tr><td><b>MP3-Bitrate</b></td><td>Qualität des Streams zum Lautsprecher (128k bis 320k). Höher = besser, aber mehr Datenverkehr.</td></tr>
+  <tr><td><b>Lautstärkeabgleich</b></td><td>Gleicht unterschiedlich laut gemasterte Titel an (EBU R128, ca. −16 LUFS). Gilt ab dem nächsten Titel. Die Lautstärke der Box bleibt wie eingestellt.</td></tr>
+  <tr><td><b>Ports</b></td><td>Web-Oberfläche (Standard 8766) und Stream zu den Lautsprechern (Standard 8765). Änderungen gelten erst nach einem Neustart des Dienstes. Erlaubt: 1024–49151.</td></tr>
+  <tr><td><b>Passwort ändern</b></td><td>Mindestens 8 Zeichen.</td></tr>
+</table>
+<p>Unten im Fenster: <b>Einstellungen speichern</b> speichert <i>alle</i> Reiter. <b>🔄 Dienst neu starten</b> startet den Dienst neu; die Seite ist nach etwa 15 Sekunden wieder erreichbar.</p>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="kapitel" id="protokoll">
+<h2>Protokoll (Käfer-Symbol)</h2>
+<a href="handbuch/protokoll.png" target="_blank"><img class="bild" src="handbuch/protokoll.png" alt="Protokoll" loading="lazy"></a>
+<p>🐞 öffnet das Protokoll des Dienstes: was gesucht, abgespielt und an die Lautsprecher geschickt wurde, mit Uhrzeit. Liegen Fehlermeldungen vor, ist das Symbol rot umrandet.</p>
+<p><b>📋 Alles kopieren</b> legt das ganze Protokoll (mit Version und Zeitpunkt) in die Zwischenablage – praktisch, um es in eine E-Mail oder ein Ticket einzufügen. Funktioniert die Zwischenablage nicht (z. B. bei <code>http://</code>-Adressen), das Protokoll mit <kbd>Strg</kbd>+<kbd>A</kbd> markieren und mit <kbd>Strg</kbd>+<kbd>C</kbd> kopieren.</p>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="kapitel" id="fehler">
+<h2>Fehlersuche</h2>
+<table>
+  <tr><th>Problem</th><th>Was tun?</th></tr>
+  <tr><td>Keine Lautsprecher in der Liste</td><td>⚙ → Lautsprecher → <i>Suchen</i>. Liegen sie in einem anderen Netz: <i>Weitere Netze</i> eintragen oder das Gerät <i>per URL</i> hinzufügen. Firewall/VPN können die Suche (UDP 1900) blockieren.</td></tr>
+  <tr><td>„Der Lautsprecher hat den Stream nicht abgerufen“</td><td>Der Lautsprecher erreicht den Server nicht: Firewall und Stream-Port (Standard 8765) prüfen, ebenso die angezeigte Adresse des Servers.</td></tr>
+  <tr><td>Es startet nichts / lange Wartezeit</td><td>Der erste Titel braucht ca. 10 Sekunden Vorbereitung. Im Protokoll nachsehen; gibt es dort Fehler zu <code>yt-dlp</code> oder <code>ffmpeg</code>? Oben auf der Seite erscheint ein Hinweis, wenn ein Programm auf dem Server fehlt.</td></tr>
+  <tr><td>Ein Titel wird übersprungen</td><td>Meist ist das Video bei YouTube gelöscht, privat oder gesperrt. Das Programm geht automatisch zum nächsten Titel.</td></tr>
+  <tr><td>Tidal/Spotify „nicht verbunden“</td><td>⚙ → Konten: erneut anmelden.</td></tr>
+  <tr><td>Abspielen ist gesperrt</td><td>Es ist Ruhezeit (⚙ → Allgemein → Ruhezeiten).</td></tr>
+  <tr><td>Lautsprecher meldet Fehler beim Abspielen</td><td>Das Protokoll mit <b>📋 Alles kopieren</b> kopieren und weitergeben; die Zeile mit <code>SetAVTransportURI fehlgeschlagen</code> enthält den Fehlercode der Box.</td></tr>
+  <tr><td>Seite nicht erreichbar nach Neustart</td><td>Etwa 15 Sekunden warten und die Seite neu laden.</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="kapitel" id="technik">
+<h2>Wie funktioniert das?</h2>
+<ol>
+  <li>Auf einem Windows-PC/Server läuft der <b>Dienst</b> (Raumfeld Remote). Der Browser ist nur die Fernbedienung – Musik läuft nicht über das Gerät, auf dem der Browser offen ist.</li>
+  <li>Der Dienst findet Lautsprecher per UPnP im Netzwerk und steuert sie (Titel setzen, Play, Pause, Lautstärke).</li>
+  <li>Für jeden Titel holt <code>yt-dlp</code> (YouTube) bzw. die Tidal-Anbindung den Ton, <code>ffmpeg</code> wandelt ihn in einen <b>MP3-Stream</b>.</li>
+  <li>Der Lautsprecher bekommt nur die Adresse dieses Streams (<code>http://&lt;Server&gt;:8765/stream/…</code>) und ruft ihn selbst ab.</li>
+</ol>
+<p>Deshalb müssen Server und Lautsprecher sich im Netzwerk erreichen können (Routing/Firewall), und der Server muss laufen, solange Musik spielt.</p>
+</section>
+</main>
+
+<script>
+"use strict";
+// Im schwebenden Fenster der Startseite steht die Ueberschrift schon im Fensterkopf
+if (window.top !== window) document.querySelector(".kopf h1").hidden = true;
+
+// Inhaltsverzeichnis aus den Kapiteln bauen
+const kapitel = [...document.querySelectorAll("section.kapitel")];
+const liste = document.getElementById("inhaltsliste");
+for (const k of kapitel) {
+  const li = document.createElement("li");
+  const a = document.createElement("a");
+  a.href = "#" + k.id; a.textContent = k.querySelector("h2").textContent;
+  li.appendChild(a); liste.appendChild(li);
+  const hoch = document.createElement("a");
+  hoch.className = "nachoben"; hoch.href = "#"; hoch.textContent = "↑ nach oben";
+  hoch.onclick = (e) => { e.preventDefault(); window.scrollTo({ top: 0 }); };
+  k.appendChild(hoch);
+}
+// Suche: blendet Kapitel aus, in denen der Begriff nicht vorkommt
+const suche = document.getElementById("suche");
+suche.addEventListener("input", () => {
+  const begriff = suche.value.trim().toLowerCase();
+  let treffer = 0;
+  for (const k of kapitel) {
+    const passt = !begriff || k.textContent.toLowerCase().includes(begriff);
+    k.hidden = !passt; if (passt) treffer++;
+  }
+  document.getElementById("inhalt").hidden = !!begriff;
+  document.getElementById("leer").style.display = treffer ? "none" : "block";
+});
+</script>
+</body>
+</html>

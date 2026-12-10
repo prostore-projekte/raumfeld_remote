@@ -3,6 +3,23 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.23.0 – 10.12.2026
+### Geändert (Web-Oberfläche, neues Layout)
+- **Player oben**, daneben die **Warteschlange**; darunter die **Dienste nebeneinander** (YouTube, Tidal, Spotify, Meine Playlists).
+  Der angeklickte Dienst wird groß, die anderen schrumpfen auf ihren Kopf (auf dem Handy untereinander); die Wahl wird im Browser gemerkt
+- **Geräteauswahl** nur noch klein im Player (Anzeige); Wechseln unter ⚙ Einstellungen → Lautsprecher
+- **Einstellungen** und **Konten** sind ein gemeinsames Fenster (⚙ oben rechts im Player) mit den Reitern Lautsprecher, Konten, Allgemein;
+  „Speichern“ und „Dienst neu starten“ stehen immer sichtbar unten
+- **Protokoll** als Fenster hinter dem Käfer 🐞; Fehlermeldungen erkennt man am rot umrandeten Käfer
+- **Vorschaubild** des aktuellen Titels links vor dem Namen; meldet die Box kein Cover, wird bei YouTube-Titeln das YouTube-Vorschaubild genommen
+  (`cover_ersatz` im Zustand, `quellen.youtube_vorschaubild`)
+### Hinzugefügt
+- **Handbuch** (? im Player): schwebendes Fenster (verschiebbar, Größe änderbar), das den Player nicht sperrt; mit Suche, Inhaltsverzeichnis und Bildern.
+  Auch als eigene Seite unter `/handbuch` (nur angemeldet). Bilder entstehen mit `entwicklung/handbuch_bilder.py` aus der echten Oberfläche (Beispieldaten)
+### Behoben
+- „Alles kopieren“ im Protokoll-Fenster: Der Umweg ohne Zwischenablage-Schnittstelle (http) legte das Textfeld außerhalb des modalen Fensters ab,
+  wo es gesperrt ist; es liegt jetzt im Fenster
+
 ## 0.22.0 – 10.12.2026
 ### Hinzugefügt
 - **Eigene Playlists** (Web-Oberfläche, Karte „Eigene Playlists“): Playlists von YouTube (Favoriten oder Link), Tidal

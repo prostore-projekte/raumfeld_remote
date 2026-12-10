@@ -33,7 +33,8 @@ from pathlib import Path
 from .einstellungen import konfig_ordner
 from .player import Wiedergabe
 from .protokoll import protokoll
-from .quellen import KEIN_FENSTER, Titel, favorit_vorschlag, finde_programm, titel_liste_aufbauen
+from .quellen import (KEIN_FENSTER, Titel, favorit_vorschlag, finde_programm, titel_liste_aufbauen,
+                      youtube_vorschaubild)
 from .spotify import Spotify, SpotifyFehler
 from .stream_server import StreamServer
 from .tidal import PRAEFIX as TIDAL_PRAEFIX
@@ -928,6 +929,8 @@ class Zentrale:
                     "dienste": box.wiedergabe.dienste if laeuft else [],
                     "dienst": box.wiedergabe.dienst_aktuell if laeuft else "",
                     "index": index,
+                    # Vorschaubild des aktuellen Titels, falls die Box kein Cover meldet (YouTube)
+                    "cover_ersatz": youtube_vorschaubild(box.wiedergabe.quelle_aktuell) if laeuft else "",
                     "jetzt": box.jetzt,
                     "vorbereitung": bool(laeuft and box.wiedergabe.vorbereitung),
                     # Eigene Messung: Position/Dauer/gesendete Bytes des aktuellen Titels

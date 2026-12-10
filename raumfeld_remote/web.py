@@ -21,7 +21,7 @@ import time
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, request, send_file, session
+from flask import Flask, jsonify, redirect, request, send_file, send_from_directory, session
 
 from . import __version__
 from .einstellungen import konfig_ordner
@@ -145,6 +145,18 @@ def app_erzeugen(zentrale: Zentrale) -> Flask:
     @angemeldet
     def startseite():
         return send_file(WEB_ORDNER / "index.html")
+
+    @app.get("/handbuch")
+    @angemeldet
+    def handbuch():
+        """Handbuch (eine HTML-Seite mit Bildern aus web/handbuch/); wird auch im Fenster der Startseite gezeigt."""
+        return send_file(WEB_ORDNER / "handbuch.html")
+
+    @app.get("/handbuch/<path:datei>")
+    @angemeldet
+    def handbuch_bild(datei: str):
+        """Bilder des Handbuchs. send_from_directory verhindert Zugriffe ausserhalb des Ordners (../)."""
+        return send_from_directory(WEB_ORDNER / "handbuch", datei, max_age=3600)
 
     @app.get("/login")
     def login_seite():

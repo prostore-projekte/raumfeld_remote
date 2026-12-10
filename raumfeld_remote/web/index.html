@@ -24,7 +24,7 @@
            border-bottom:1px solid var(--rand); position:sticky; top:0; z-index:2; }
   header h1 { font-size:18px; margin:0; flex:1; }
   header a { color:var(--leise); text-decoration:none; font-size:14px; }
-  main { max-width:960px; margin:0 auto; padding:16px; display:grid; gap:16px; }
+  main { max-width:1200px; margin:0 auto; padding:16px; display:grid; gap:16px; }
   .karte { background:var(--karte); border:1px solid var(--rand); border-radius:12px; padding:16px; }
   .karte h2 { font-size:16px; margin:0 0 12px; }
   .zeile { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
@@ -62,7 +62,7 @@
   .meldung.fehler { color:var(--fehler); }
   .meldung.ok { color:var(--ok); }
   input[type=range] { width:100%; accent-color:var(--akzent); }
-  ol.schlange { position:relative; margin:0; padding-left:24px; max-height:260px; overflow:auto; }
+  ol.schlange { position:relative; margin:0; padding-left:24px; overflow:auto; flex:1; min-height:0; }
   /* kleine Kennzeichnung der Herkunft (Dienst) */
   .quelle { display:inline-block; font-size:12px; line-height:1; padding:3px 8px; border-radius:10px;
             border:1px solid var(--rand); color:var(--leise); margin:2px 0; }
@@ -111,6 +111,63 @@
   .abstand { margin-top:12px; }
   /* feste Hoehe: eine Fehlermeldung darf Knoepfe und Favoriten nicht verschieben */
   .boxmeldung { height:1.5em; line-height:1.5em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  /* ---------- Neues Layout: Player + Warteschlange oben, Dienste darunter ---------- */
+  .oben { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:16px; align-items:stretch; }
+  .schlangekarte { display:flex; flex-direction:column; min-height:0; max-height:420px; }
+  .schlangekarte .leise { flex:none; }
+  .playerkopf { display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+  .playerkopf > .wachsen { flex:1; }
+  .geraet { font-size:12px; color:var(--leise); border:1px solid var(--rand); border-radius:12px; padding:2px 10px;
+            max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  button.icon { padding:2px 0; width:34px; height:34px; font-size:18px; line-height:1; border-radius:50%; flex:none; }
+  button.icon:hover { background:var(--rand); }
+  button.icon.fehler { border-color:var(--fehler); box-shadow:0 0 0 2px var(--fehler); }
+  #cover { width:96px; height:96px; }
+
+  /* Dienste nebeneinander: angeklickter Dienst gross, die uebrigen klein (nur Kopf) */
+  .dienste { display:flex; gap:12px; align-items:flex-start; }
+  .dienst { flex:1 1 0; min-width:0; padding:12px 14px; transition:flex-grow .25s ease; }
+  .dienst.aktiv { flex:4 1 0; }
+  .dienstkopf { display:flex; align-items:center; gap:8px; margin:0 !important; cursor:pointer; user-select:none; }
+  .dienstkopf .dname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dienst:not(.aktiv) { cursor:pointer; opacity:.8; }
+  .dienst:not(.aktiv):hover { opacity:1; border-color:var(--akzent); }
+  .dienst:not(.aktiv) .dienstkoerper { display:none; }
+  .dienst.aktiv .dienstkopf { margin-bottom:8px !important; }
+  .dienst.aktiv { border-color:var(--akzent); }
+  @media (prefers-reduced-motion: reduce) { .dienst { transition:none; } }
+  @media (max-width:900px) {
+    .oben { grid-template-columns:minmax(0, 1fr); }
+    .dienste { flex-direction:column; align-items:stretch; }
+    .dienst, .dienst.aktiv { flex:none; }
+  }
+
+  /* Fenster (Einstellungen, Protokoll) */
+  dialog.gross { border:1px solid var(--rand); border-radius:12px; background:var(--karte); color:var(--text);
+                 padding:0; width:min(860px, 96vw); max-height:92vh; overflow:hidden; }
+  dialog.gross[open] { display:flex; flex-direction:column; }
+  dialog.gross::backdrop { background:rgba(0,0,0,.45); }
+  .dkopf { display:flex; align-items:center; gap:8px; padding:12px 16px 4px; }
+  .dkopf h2 { margin:0; flex:1; font-size:18px; }
+  .dinhalt { padding:8px 16px 12px; overflow:auto; flex:1; }
+  .dinhalt h2 { font-size:16px; margin:18px 0 6px; }
+  .dinhalt .reiterinhalt > h2:first-child { margin-top:8px; }
+  .dinhalt .abstand { margin-top:10px; }
+  .dfuss { padding:10px 16px; border-top:1px solid var(--rand); }
+  .reiter { display:flex; gap:6px; padding:4px 16px 0; border-bottom:1px solid var(--rand); flex-wrap:wrap; }
+  .reiter button { border:0; border-bottom:3px solid transparent; border-radius:8px 8px 0 0; }
+  .reiter button.aktiv { border-bottom-color:var(--akzent); font-weight:600; }
+  #protokollDialog pre.protokoll { max-height:none; flex:1; overflow:auto; padding:0 16px 16px; }
+  #protokollDialog > .zeile { padding:4px 16px 0; }
+
+  /* Handbuch: schwebendes Fenster, der Player bleibt benutzbar */
+  .fenster { position:fixed; right:16px; bottom:16px; width:min(520px, 94vw); height:min(70vh, 700px); z-index:5;
+             display:flex; flex-direction:column; background:var(--karte); border:1px solid var(--rand);
+             border-radius:12px; box-shadow:0 8px 30px rgba(0,0,0,.35); resize:both; overflow:hidden; min-width:300px; min-height:260px; }
+  .fenster[hidden] { display:none !important; }
+  .fkopf { cursor:move; touch-action:none; display:flex; align-items:center; gap:8px; padding:8px 10px 8px 14px; border-bottom:1px solid var(--rand); }
+  .fkopf a { color:var(--leise); text-decoration:none; font-size:18px; padding:0 6px; }
+  .fenster iframe { flex:1; border:0; width:100%; background:transparent; }
 </style>
 </head>
 <body>
@@ -125,12 +182,16 @@
   <div class="hinweis" id="ruhezeit" hidden></div>
   <div class="hinweis" id="programme" hidden></div>
 
+  <!-- Oben: Player und daneben die Warteschlange -->
+  <div class="oben">
   <!-- ===== Lautsprecher und aktuelle Wiedergabe ===== -->
-  <section class="karte">
-    <div class="zeile">
-      <select id="box" class="wachsen" aria-label="Lautsprecher"></select>
-      <button id="btnSuchen">🔍 Suchen</button>
-      <button id="btnAusblenden" title="Dieses Gerät aus der Liste ausblenden (z. B. Fernseher)">🚫</button>
+  <section class="karte" id="playerKarte">
+    <div class="playerkopf">
+      <span class="geraet" id="geraetChip" title="Gewählter Lautsprecher – ändern unter ⚙ Einstellungen → Lautsprecher">🔊 <span id="geraetName">–</span></span>
+      <span class="wachsen"></span>
+      <button class="icon" id="btnProtokoll" title="Protokoll (Fehlersuche)" aria-label="Protokoll">🐞</button>
+      <button class="icon" id="btnEinstellungen" title="Einstellungen" aria-label="Einstellungen">⚙</button>
+      <button class="icon" id="btnHandbuch" title="Handbuch" aria-label="Handbuch">?</button>
     </div>
     <div class="abstand jetzt">
       <img id="cover" alt="" hidden>
@@ -162,9 +223,23 @@
     </div>
   </section>
 
+  <!-- ===== Warteschlange ===== -->
+  <section class="karte schlangekarte" id="schlangeKarte">
+    <h2>Warteschlange <span class="quelle" id="schlangeQuelle" hidden></span></h2>
+    <div class="leise">Titel anklicken, um direkt dorthin zu springen.</div>
+    <ol class="schlange" id="schlange"></ol>
+    <div class="leise" id="schlangeLeer">Leer.</div>
+  </section>
+
+  </div>
+
+  <!-- Darunter: die Dienste nebeneinander; der angeklickte wird groesser, die anderen kleiner -->
+  <div class="dienste" id="dienste">
   <!-- ===== Abspielen ===== -->
-  <section class="karte">
-    <h2>Abspielen (YouTube / YouTube Music)</h2>
+  <section class="karte dienst" id="ytKarte" data-dienst="youtube">
+    <h2 class="dienstkopf" role="button" tabindex="0" aria-expanded="false"><span class="ikon">▶️</span><span class="dname">YouTube</span></h2>
+    <div class="dienstkoerper">
+    <div class="leise">Link, Playlist oder Suchbegriff für YouTube / YouTube Music.</div>
     <textarea id="eingabe" placeholder="Link, Playlist oder Suchbegriff – mehrere Zeilen möglich"></textarea>
     <div class="zeile abstand">
       <label><input type="checkbox" id="einzeln"> Nur diesen Titel</label>
@@ -175,61 +250,40 @@
     </div>
     <div class="meldung" id="abspielMeldung"></div>
     <div class="abstand" id="favoriten"></div>
-    <!-- Dialog: Name (mit Vorschlag) und Vorschaubild fuer einen neuen Favoriten -->
-    <dialog id="favDialog">
-      <form method="dialog" id="favFormular">
-        <div class="kopf">
-          <img id="favBild" alt="" referrerpolicy="no-referrer" hidden>
-          <div class="wachsen"><label for="favName" id="favHinweis"></label></div>
-        </div>
-        <input type="text" id="favName" maxlength="100" autocomplete="off">
-        <div class="zeile abstand" style="justify-content:flex-end">
-          <button type="button" id="favAbbrechen">Abbrechen</button>
-          <button type="submit" class="haupt" id="favSpeichern">Speichern</button>
-        </div>
-      </form>
-    </dialog>
+    </div>
   </section>
 
-  <!-- ===== Eigene Playlists (aus Playlists mehrerer Dienste zusammengesetzt) ===== -->
-  <section class="karte" id="plKarte">
-    <h2>Eigene Playlists</h2>
-    <div class="leise">Playlists von YouTube, Tidal und Spotify zu einer Playlist zusammenfassen.
-      Gespeichert werden nur Verweise – neue Titel in den Playlists der Dienste kommen automatisch dazu.</div>
-    <div class="abstand" id="plListe"></div>
-    <div class="zeile abstand">
-      <label><input type="checkbox" id="plZufall"> Zufällige Reihenfolge</label>
-      <span class="wachsen"></span>
-      <button id="btnPlNeu">＋ Neue Playlist</button>
+  <!-- ===== Tidal ===== -->
+  <section class="karte dienst" id="tidalKarte" data-dienst="tidal">
+    <h2 class="dienstkopf" role="button" tabindex="0" aria-expanded="false"><span class="ikon">🎵</span><span class="dname">Tidal</span></h2>
+    <div class="dienstkoerper">
+    <div class="leise">Tidal-Playlists und Suche. Verbindung unter ⚙ → Konten.</div>
+    <div class="leise" id="tidalHinweis">Wird geladen …</div>
+    <div id="tidalBedienung" hidden>
+      <div class="zeile">
+        <span class="leise wachsen">Playlist wählen</span>
+        <button id="btnTiNeu" title="Playlists neu laden">↻</button>
+      </div>
+      <!-- Auswahl mit Vorschaubild; der gewaehlte Wert steht in data-wert -->
+      <div class="tiliste" id="tiPlaylist" role="listbox" aria-label="Tidal-Playlist" data-wert=""></div>
+      <input type="text" id="tiEingabe" class="abstand"
+             placeholder="… oder Interpret, Titel oder Tidal-Link (Playlist, Album, Titel, Interpret)">
+      <div class="zeile abstand">
+        <label><input type="checkbox" id="tiZufall"> Zufällige Reihenfolge</label>
+        <span class="wachsen"></span>
+        <button id="btnTiAbspielen" class="haupt">▶ Abspielen</button>
+      </div>
+      <div class="leise">Spielt auf dem gewählten Raumfeld-Lautsprecher, Ton direkt von Tidal.</div>
+      <div class="meldung" id="tiMeldung"></div>
     </div>
-    <div class="meldung" id="plMeldung"></div>
-    <dialog id="plDialog">
-      <form method="dialog" id="plFormular">
-        <label for="plName"><strong>Name der Playlist</strong></label>
-        <input type="text" id="plName" maxlength="100" autocomplete="off">
-        <div class="abstand"><strong>Enthaltene Playlists</strong> <span class="leise">(Reihenfolge = Abspielreihenfolge)</span></div>
-        <ol class="plEintraege" id="plEintraege"></ol>
-        <div class="abstand"><strong>Hinzufügen</strong></div>
-        <div class="zeile">
-          <select id="plQuelle" class="wachsen" aria-label="Playlist hinzufügen"></select>
-          <button type="button" id="btnPlHinzu">Hinzufügen</button>
-        </div>
-        <div class="zeile abstand">
-          <input type="text" id="plLink" class="wachsen" placeholder="… oder YouTube-Link / Playlist-Link" autocomplete="off">
-          <button type="button" id="btnPlLinkHinzu">Hinzufügen</button>
-        </div>
-        <div class="meldung" id="plDialogMeldung"></div>
-        <div class="zeile abstand" style="justify-content:flex-end">
-          <button type="button" id="plAbbrechen">Abbrechen</button>
-          <button type="submit" class="haupt" id="plSpeichern">Speichern</button>
-        </div>
-      </form>
-    </dialog>
+    </div>
   </section>
 
   <!-- ===== Spotify ===== -->
-  <section class="karte" id="spotifyKarte">
-    <h2>Spotify</h2>
+  <section class="karte dienst" id="spotifyKarte" data-dienst="spotify">
+    <h2 class="dienstkopf" role="button" tabindex="0" aria-expanded="false"><span class="ikon">🟢</span><span class="dname">Spotify</span></h2>
+    <div class="dienstkoerper">
+    <div class="leise">Spotify-Playlists. Verbindung unter ⚙ → Konten.</div>
     <div class="leise" id="spotifyHinweis">Wird geladen …</div>
     <div id="spotifyBedienung" hidden>
       <div class="zeile">
@@ -258,43 +312,103 @@
       </div>
       <div class="meldung" id="spMeldung"></div>
     </div>
-  </section>
-
-  <!-- ===== Tidal ===== -->
-  <section class="karte" id="tidalKarte">
-    <h2>Tidal</h2>
-    <div class="leise" id="tidalHinweis">Wird geladen …</div>
-    <div id="tidalBedienung" hidden>
-      <div class="zeile">
-        <span class="leise wachsen">Playlist wählen</span>
-        <button id="btnTiNeu" title="Playlists neu laden">↻</button>
-      </div>
-      <!-- Auswahl mit Vorschaubild; der gewaehlte Wert steht in data-wert -->
-      <div class="tiliste" id="tiPlaylist" role="listbox" aria-label="Tidal-Playlist" data-wert=""></div>
-      <input type="text" id="tiEingabe" class="abstand"
-             placeholder="… oder Interpret, Titel oder Tidal-Link (Playlist, Album, Titel, Interpret)">
-      <div class="zeile abstand">
-        <label><input type="checkbox" id="tiZufall"> Zufällige Reihenfolge</label>
-        <span class="wachsen"></span>
-        <button id="btnTiAbspielen" class="haupt">▶ Abspielen</button>
-      </div>
-      <div class="leise">Spielt auf dem gewählten Raumfeld-Lautsprecher, Ton direkt von Tidal.</div>
-      <div class="meldung" id="tiMeldung"></div>
     </div>
   </section>
 
-  <!-- ===== Warteschlange ===== -->
-  <section class="karte">
-    <h2>Warteschlange <span class="quelle" id="schlangeQuelle" hidden></span></h2>
-    <div class="leise">Titel anklicken, um direkt dorthin zu springen.</div>
-    <ol class="schlange" id="schlange"></ol>
-    <div class="leise" id="schlangeLeer">Leer.</div>
+  <!-- ===== Eigene Playlists (aus Playlists mehrerer Dienste zusammengesetzt) ===== -->
+  <section class="karte dienst" id="plKarte" data-dienst="playlists">
+    <h2 class="dienstkopf" role="button" tabindex="0" aria-expanded="false"><span class="ikon">📚</span><span class="dname">Meine Playlists</span></h2>
+    <div class="dienstkoerper">
+    <div class="leise">Playlists von YouTube, Tidal und Spotify zu einer Playlist zusammenfassen.
+      Gespeichert werden nur Verweise – neue Titel in den Playlists der Dienste kommen automatisch dazu.</div>
+    <div class="abstand" id="plListe"></div>
+    <div class="zeile abstand">
+      <label><input type="checkbox" id="plZufall"> Zufällige Reihenfolge</label>
+      <span class="wachsen"></span>
+      <button id="btnPlNeu">＋ Neue Playlist</button>
+    </div>
+    <div class="meldung" id="plMeldung"></div>
+    </div>
   </section>
 
-  <!-- ===== Konten (gelten fuer alle) ===== -->
-  <section class="karte">
-    <details id="kontenBereich">
-      <summary>🔑 Konten (gelten für alle)</summary>
+  </div>
+</main>
+    <!-- Dialog: Name (mit Vorschlag) und Vorschaubild fuer einen neuen Favoriten -->
+    <dialog id="favDialog">
+      <form method="dialog" id="favFormular">
+        <div class="kopf">
+          <img id="favBild" alt="" referrerpolicy="no-referrer" hidden>
+          <div class="wachsen"><label for="favName" id="favHinweis"></label></div>
+        </div>
+        <input type="text" id="favName" maxlength="100" autocomplete="off">
+        <div class="zeile abstand" style="justify-content:flex-end">
+          <button type="button" id="favAbbrechen">Abbrechen</button>
+          <button type="submit" class="haupt" id="favSpeichern">Speichern</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="plDialog">
+      <form method="dialog" id="plFormular">
+        <label for="plName"><strong>Name der Playlist</strong></label>
+        <input type="text" id="plName" maxlength="100" autocomplete="off">
+        <div class="abstand"><strong>Enthaltene Playlists</strong> <span class="leise">(Reihenfolge = Abspielreihenfolge)</span></div>
+        <ol class="plEintraege" id="plEintraege"></ol>
+        <div class="abstand"><strong>Hinzufügen</strong></div>
+        <div class="zeile">
+          <select id="plQuelle" class="wachsen" aria-label="Playlist hinzufügen"></select>
+          <button type="button" id="btnPlHinzu">Hinzufügen</button>
+        </div>
+        <div class="zeile abstand">
+          <input type="text" id="plLink" class="wachsen" placeholder="… oder YouTube-Link / Playlist-Link" autocomplete="off">
+          <button type="button" id="btnPlLinkHinzu">Hinzufügen</button>
+        </div>
+        <div class="meldung" id="plDialogMeldung"></div>
+        <div class="zeile abstand" style="justify-content:flex-end">
+          <button type="button" id="plAbbrechen">Abbrechen</button>
+          <button type="submit" class="haupt" id="plSpeichern">Speichern</button>
+        </div>
+      </form>
+    </dialog>
+
+<!-- ===== Einstellungen (Fenster): Lautsprecher, Konten, Allgemein ===== -->
+<dialog id="einstDialog" class="gross">
+  <div class="dkopf"><h2>⚙ Einstellungen <span class="leise">(gelten für alle)</span></h2>
+    <button class="icon" id="einstSchliessen" aria-label="Schließen">✕</button></div>
+  <div class="reiter" role="tablist">
+    <button role="tab" data-reiter="geraete" class="aktiv">🔊 Lautsprecher</button>
+    <button role="tab" data-reiter="konten">🔑 Konten</button>
+    <button role="tab" data-reiter="allgemein">🛠 Allgemein</button>
+  </div>
+  <div class="dinhalt">
+    <div class="reiterinhalt" data-reiter="geraete">
+      <h2>Gewählter Lautsprecher</h2>
+      <p class="leise">Auf diesem Gerät spielen alle Dienste. Der Name steht klein im Player oben links.</p>
+      <div class="zeile">
+        <select id="box" class="wachsen" aria-label="Lautsprecher"></select>
+        <button id="btnSuchen">🔍 Suchen</button>
+        <button id="btnAusblenden" title="Dieses Gerät aus der Liste ausblenden (z. B. Fernseher)">🚫 Ausblenden</button>
+      </div>
+      <h2 class="abstand">Netzwerk</h2>
+      <label class="leise" for="netze">Weitere Netze für die Suche (eins pro Zeile, z. B. 192.168.20.0/24)</label>
+      <textarea id="netze"></textarea>
+      <label class="leise" for="geraete">Fest eingetragene Geräte-URLs (eine pro Zeile)</label>
+      <textarea id="geraete"></textarea>
+
+      <h2 class="abstand">Gerät per URL hinzufügen</h2>
+      <div class="zeile">
+        <input type="text" id="geraetUrl" class="wachsen" placeholder="http://192.168.20.145:60092/….xml">
+        <button id="btnGeraet">Hinzufügen</button>
+      </div>
+      <div class="meldung" id="geraetMeldung"></div>
+
+      <h2 class="abstand">Ausgeblendete Geräte</h2>
+      <p class="leise">Mit 🚫 neben „Suchen“ ausgeblendete Geräte erscheinen nicht mehr in der Lautsprecherliste.</p>
+      <div id="ausgeblendet"></div>
+      <div class="meldung" id="ausblendMeldung"></div>
+
+    </div>
+    <div class="reiterinhalt" data-reiter="konten" hidden>
+
       <p class="leise">Einmal anmelden – der Zugang wird auf dem Server gespeichert und bleibt auch nach
         Neustart oder Update erhalten. Passwörter selbst speichert das Programm nicht: Die Dienste lassen
         die Anmeldung nur über ihre eigene Seite zu.</p>
@@ -351,25 +465,13 @@
           <span class="leise">Diese Seite merkt die Anmeldung automatisch.</span></p>
       </div>
       <div class="meldung" id="tiKontoMeldung"></div>
-    </details>
-  </section>
-
-  <!-- ===== Einstellungen (gelten fuer alle) ===== -->
-  <section class="karte">
-    <details id="einstellungenBereich">
-      <summary>⚙ Einstellungen (gelten für alle)</summary>
-
+    </div>
+    <div class="reiterinhalt" data-reiter="allgemein" hidden>
       <h2>Ruhezeiten</h2>
       <p class="leise">In diesen Zeiten wird laufende Musik gestoppt und Abspielen gesperrt.
         Endet eine Zeit vor ihrem Beginn (z. B. 21:00–07:00), gilt sie über Mitternacht.</p>
       <div id="regeln"></div>
       <button id="btnRegel" class="abstand">+ Ruhezeit hinzufügen</button>
-
-      <h2 class="abstand">Netzwerk</h2>
-      <label class="leise" for="netze">Weitere Netze für die Suche (eins pro Zeile, z. B. 192.168.20.0/24)</label>
-      <textarea id="netze"></textarea>
-      <label class="leise" for="geraete">Fest eingetragene Geräte-URLs (eine pro Zeile)</label>
-      <textarea id="geraete"></textarea>
 
       <h2 class="abstand">Stream</h2>
       <label class="leise" for="bitrate">MP3-Bitrate</label>
@@ -388,24 +490,6 @@
         <input type="number" id="streamPort" min="1024" max="49151">
       </div>
 
-      <div class="zeile abstand">
-        <button id="btnSpeichern" class="haupt">Einstellungen speichern</button>
-        <button id="btnNeustart" title="Startet den Dienst neu; er ist nach ca. 15 Sekunden wieder erreichbar">🔄 Dienst neu starten</button>
-      </div>
-      <div class="meldung" id="einstMeldung"></div>
-
-      <h2 class="abstand">Gerät per URL hinzufügen</h2>
-      <div class="zeile">
-        <input type="text" id="geraetUrl" class="wachsen" placeholder="http://192.168.20.145:60092/….xml">
-        <button id="btnGeraet">Hinzufügen</button>
-      </div>
-      <div class="meldung" id="geraetMeldung"></div>
-
-      <h2 class="abstand">Ausgeblendete Geräte</h2>
-      <p class="leise">Mit 🚫 neben „Suchen“ ausgeblendete Geräte erscheinen nicht mehr in der Lautsprecherliste.</p>
-      <div id="ausgeblendet"></div>
-      <div class="meldung" id="ausblendMeldung"></div>
-
       <h2 class="abstand">Passwort ändern</h2>
       <div class="zeile">
         <input type="password" id="pwAlt" placeholder="Bisheriges Passwort">
@@ -413,21 +497,38 @@
         <button id="btnPasswort">Ändern</button>
       </div>
       <div class="meldung" id="pwMeldung"></div>
-    </details>
-  </section>
+    </div>
+  </div>
+  <div class="dfuss">
+      <div class="zeile abstand">
+        <button id="btnSpeichern" class="haupt">Einstellungen speichern</button>
+        <button id="btnNeustart" title="Startet den Dienst neu; er ist nach ca. 15 Sekunden wieder erreichbar">🔄 Dienst neu starten</button>
+      </div>
+      <div class="meldung" id="einstMeldung"></div>
 
-  <!-- ===== Protokoll ===== -->
-  <section class="karte">
-    <details id="protokollBereich">
-      <summary id="protokollTitel">📋 Protokoll</summary>
+  </div>
+</dialog>
+
+<!-- ===== Protokoll (Fenster) ===== -->
+<dialog id="protokollDialog" class="gross">
+  <div class="dkopf"><h2>🐞 Protokoll</h2><button class="icon" id="protokollSchliessen" aria-label="Schließen">✕</button></div>
       <div class="zeile">
         <button id="btnProtokollKopieren" title="Das ganze Protokoll in die Zwischenablage kopieren">📋 Alles kopieren</button>
         <span class="meldung" id="protokollKopiertMeldung"></span>
       </div>
       <pre class="protokoll abstand" id="protokoll"></pre>
-    </details>
-  </section>
-</main>
+</dialog>
+
+<!-- ===== Handbuch: schwebendes Fenster, das den Player nicht verdeckt/sperrt ===== -->
+<div id="handbuchFenster" class="fenster" hidden role="dialog" aria-label="Handbuch">
+  <div class="fkopf">
+    <strong>📖 Handbuch</strong>
+    <span class="wachsen"></span>
+    <a href="/handbuch" target="_blank" rel="noopener" title="In eigenem Tab öffnen">↗</a>
+    <button class="icon" id="handbuchSchliessen" aria-label="Schließen">✕</button>
+  </div>
+  <iframe id="handbuchRahmen" title="Handbuch" src="about:blank"></iframe>
+</div>
 
 <script>
 "use strict";
@@ -553,6 +654,7 @@ function anzeigen() {
 
   // Anzeige fuer den gewaehlten Lautsprecher
   const box = zustand.boxen.find((b) => b.id === boxId());
+  $("geraetName").textContent = box ? `${box.name} (${box.host})` : "kein Lautsprecher";
   const laeuft = !!(box && box.laeuft);
   // Was die Box selbst meldet - auch bei Wiedergabe aus der Raumfeld-App
   const j = (box && box.jetzt) || {};
@@ -576,7 +678,7 @@ function anzeigen() {
   $("interpret").textContent = zeigeInfo ? unterzeile : "";
   $("album").textContent = zeigeInfo ? (j.album || "") : "";
   // Cover nur setzen, wenn es sich geaendert hat (sonst flackert das Bild)
-  const cover = zeigeInfo && j.cover ? j.cover : "";
+  const cover = zeigeInfo ? (j.cover || (laeuft && box.cover_ersatz) || "") : "";
   if ($("cover").dataset.url !== cover) {
     $("cover").dataset.url = cover;
     if (cover) $("cover").src = cover;
@@ -652,6 +754,10 @@ function anzeigen() {
 // ======================================================================
 // Lautsprecher, Lautstaerke, Transport
 // ======================================================================
+$("box").addEventListener("change", () => {
+  const o = $("box").selectedOptions[0];
+  $("geraetName").textContent = o ? o.textContent.replace(/\s*▶$/, "") : "kein Lautsprecher";
+});
 $("box").onchange = () => {
   localStorage.setItem("box", boxId());
   lautstaerkeHolen();
@@ -1292,8 +1398,10 @@ async function protokollHolen() {
     pre.textContent += neu.map(([, z]) => z).join("\n") + "\n";
     if (unten) pre.scrollTop = pre.scrollHeight;
     // Fehler sichtbar machen, auch wenn das Protokoll zugeklappt ist
-    if (!$("protokollBereich").open && neu.some(([, z]) => /✗|ERROR|Fehler/.test(z)))
-      $("protokollTitel").textContent = "📋 Protokoll (Fehler!)";
+    if (!$("protokollDialog").open && neu.some(([, z]) => /✗|ERROR|Fehler/.test(z))) {
+      $("btnProtokoll").classList.add("fehler");           // roter Rand am Kaefer
+      $("btnProtokoll").title = "Protokoll – es gibt Fehlermeldungen";
+    }
   } catch (e) { /* naechster Versuch beim naechsten Takt */ }
 }
 /**
@@ -1317,7 +1425,10 @@ async function protokollKopieren() {
     const feld = document.createElement("textarea");
     feld.value = text;
     feld.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-    document.body.appendChild(feld);
+    // Das Textfeld muss INNERHALB des offenen Fensters liegen: Alles ausserhalb eines modalen
+    // <dialog> ist gesperrt (inert) und liesse sich weder fokussieren noch kopieren.
+    $("protokollDialog").appendChild(feld);
+    feld.focus();
     feld.select();
     try { geklappt = document.execCommand("copy"); } catch (e) { geklappt = false; }
     feld.remove();
@@ -1328,8 +1439,15 @@ async function protokollKopieren() {
 }
 $("btnProtokollKopieren").onclick = protokollKopieren;
 
-$("protokollBereich").ontoggle = () => {
-  if ($("protokollBereich").open) $("protokollTitel").textContent = "📋 Protokoll";
+$("btnProtokoll").onclick = () => {
+  $("btnProtokoll").classList.remove("fehler");
+  $("btnProtokoll").title = "Protokoll (Fehlersuche)";
+  $("protokollDialog").showModal();
+  const pre = $("protokoll"); pre.scrollTop = pre.scrollHeight;     // ans Ende (neueste Zeilen)
+};
+$("protokollSchliessen").onclick = () => $("protokollDialog").close();
+$("protokollDialog").ontoggle = () => {
+  if ($("protokollDialog").open) $("btnProtokoll").classList.remove("fehler");
 };
 
 // ======================================================================
@@ -1342,6 +1460,68 @@ tidalStatusHolen();
 protokollHolen();
 setInterval(zustandHolen, 2000);
 setInterval(protokollHolen, 3000);
+
+// ======================================================================
+// Layout: Dienste (angeklickter wird gross), Einstellungen-Reiter, Handbuch
+// ======================================================================
+/** Macht einen Dienst zum grossen; die anderen schrumpfen auf ihren Kopf. */
+function dienstWaehlen(kennung) {
+  for (const d of document.querySelectorAll(".dienst")) {
+    const aktiv = d.dataset.dienst === kennung;
+    d.classList.toggle("aktiv", aktiv);
+    d.querySelector(".dienstkopf").setAttribute("aria-expanded", String(aktiv));
+  }
+  try { localStorage.setItem("dienst", kennung); } catch (e) { /* Speicher nicht verfuegbar */ }
+}
+for (const d of document.querySelectorAll(".dienst")) {
+  // Klick auf einen kleinen Dienst (irgendwo) oder auf den Kopf des grossen waehlt ihn
+  d.addEventListener("click", (ev) => {
+    if (!d.classList.contains("aktiv") || ev.target.closest(".dienstkopf")) dienstWaehlen(d.dataset.dienst);
+  });
+  d.querySelector(".dienstkopf").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); dienstWaehlen(d.dataset.dienst); }
+  });
+}
+let gemerkterDienst = "";
+try { gemerkterDienst = localStorage.getItem("dienst") || ""; } catch (e) { /* ignorieren */ }
+dienstWaehlen(document.querySelector(`.dienst[data-dienst="${gemerkterDienst}"]`) ? gemerkterDienst : "youtube");
+
+// Einstellungen: Fenster mit Reitern
+function reiterWaehlen(name) {
+  for (const b of document.querySelectorAll(".reiter button")) b.classList.toggle("aktiv", b.dataset.reiter === name);
+  for (const r of document.querySelectorAll(".reiterinhalt")) r.hidden = r.dataset.reiter !== name;
+}
+for (const b of document.querySelectorAll(".reiter button")) b.onclick = () => reiterWaehlen(b.dataset.reiter);
+$("btnEinstellungen").onclick = () => $("einstDialog").showModal();
+$("einstSchliessen").onclick = () => $("einstDialog").close();
+
+// Handbuch: schwebendes Fenster; die Seite wird erst beim ersten Oeffnen geladen
+function handbuchUmschalten(kapitel) {
+  const fenster = $("handbuchFenster"), rahmen = $("handbuchRahmen");
+  if (!fenster.hidden && !kapitel) { fenster.hidden = true; return; }
+  if (rahmen.getAttribute("src") === "about:blank") rahmen.src = "/handbuch" + (kapitel ? "#" + kapitel : "");
+  else if (kapitel) rahmen.contentWindow.location.hash = kapitel;
+  fenster.hidden = false;
+}
+$("btnHandbuch").onclick = () => handbuchUmschalten();
+$("handbuchSchliessen").onclick = () => { $("handbuchFenster").hidden = true; };
+// Handbuch-Fenster am Kopf verschiebbar (so laesst sich eine verdeckte Stelle der Seite freilegen)
+$("handbuchFenster").querySelector(".fkopf").addEventListener("pointerdown", (ev) => {
+  if (ev.target.closest("a, button")) return;
+  const f = $("handbuchFenster"), r = f.getBoundingClientRect();
+  const dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+  f.style.left = r.left + "px"; f.style.top = r.top + "px"; f.style.right = "auto"; f.style.bottom = "auto";
+  $("handbuchRahmen").style.pointerEvents = "none";   // der Rahmen soll die Mausbewegung nicht schlucken
+  const bewegen = (e) => {
+    f.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - dx)) + "px";
+    f.style.top = Math.max(0, Math.min(innerHeight - 40, e.clientY - dy)) + "px";
+  };
+  const ende = () => {
+    removeEventListener("pointermove", bewegen); removeEventListener("pointerup", ende);
+    $("handbuchRahmen").style.pointerEvents = "";
+  };
+  addEventListener("pointermove", bewegen); addEventListener("pointerup", ende);
+});
 </script>
 </body>
 </html>

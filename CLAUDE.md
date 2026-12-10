@@ -22,6 +22,7 @@ per UPnP; Audio über `yt-dlp → ffmpeg → MP3`-Stream. Details/Historie: `HAN
 | `raumfeld_remote/protokoll.py` | `protokoll()` → `stream.log` + Live-Protokoll in der GUI (`abonnieren`) |
 | `raumfeld_remote/zentrale.py` | **Dienst**: Lautsprecher, eine `Wiedergabe` pro Box, Ruhezeiten, `dienst.json` |
 | `raumfeld_remote/web.py` + `web/*.html` | **Dienst**: Flask-API, Passwort/Login, Web-Oberfläche (Vanilla JS) |
+| `raumfeld_remote/web/handbuch.html` + `web/handbuch/*.png` | **Dienst**: Handbuch (Fenster in der Startseite, `/handbuch`); Bilder mit `entwicklung/handbuch_bilder.py` erzeugen |
 | `raumfeld_remote/dienst.py` | **Dienst**: Startpunkt (waitress), setzt Datenordner vor den Imports |
 | `installer/` | Inno-Setup-Skript, WinSW-XML (Windows-Dienst) |
 | `raumfeld_remote/__init__.py` | `__version__` |
