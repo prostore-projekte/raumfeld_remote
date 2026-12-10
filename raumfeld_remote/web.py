@@ -255,6 +255,15 @@ def app_erzeugen(zentrale: Zentrale) -> Flask:
                                      bool(d.get("einzeln")), bool(d.get("zufall")), wer())
         return jsonify(meldung=meldung)
 
+    @app.post("/api/playlist/abspielen")
+    @api
+    def api_playlist_abspielen():
+        """Eigene Playlist (aus Playlists mehrerer Dienste zusammengesetzt) abspielen."""
+        d = daten()
+        meldung = zentrale.playlist_abspielen(str(d.get("box", "")), str(d.get("playlist", "")),
+                                              bool(d.get("zufall")), wer())
+        return jsonify(meldung=meldung)
+
     @app.post("/api/favorit/vorschlag")
     @api
     def api_favorit_vorschlag():

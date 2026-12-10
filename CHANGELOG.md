@@ -3,6 +3,18 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.22.0 – 10.12.2026
+### Hinzugefügt
+- **Eigene Playlists** (Web-Oberfläche, Karte „Eigene Playlists“): Playlists von YouTube (Favoriten oder Link), Tidal
+  (inkl. „Meine Titel“) und Spotify zu einer Playlist zusammenfassen. Reihenfolge per ↑/↓, Bearbeiten, Löschen; gilt für
+  alle Benutzer. Es werden nur **Verweise** gespeichert – neue Titel in den Playlists der Dienste kommen automatisch dazu
+- Abspielen über `POST /api/playlist/abspielen` (`Zentrale.playlist_abspielen`): der erste ladbare Eintrag startet sofort,
+  die übrigen werden im Hintergrund eingelesen und angehängt; gleiche Titel aus mehreren Playlists nur einmal; ist ein
+  Eintrag nicht lesbar (z. B. Tidal nicht angemeldet), wird er übersprungen und in der Meldung genannt
+- Mit „Zufällige Reihenfolge“ wird die Reihenfolge der Einträge gewürfelt; die später angehängten Titel werden gemischt.
+  Der zuerst gestartete Eintrag ist in sich gemischt, aber nicht mit den anderen durchmischt
+- Neue Einstellung `playlists` (geprüft beim Speichern: Namen gekürzt, unbekannte Dienste verworfen, Kennungen eindeutig)
+
 ## 0.21.2 – 08.12.2026
 ### Hinzugefügt
 - Diagnose im Protokoll: Beim Start einer Wiedergabe steht dort, ob die Box `SetNextAVTransportURI` anbietet

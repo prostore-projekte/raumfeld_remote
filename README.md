@@ -112,6 +112,7 @@ Die Einstellungen in `C:\ProgramData\RaumfeldRemote` bleiben dabei erhalten (fü
    dann läuft die Musik. Bitte in dieser Zeit **nicht** auf ⏭ drücken – sonst beginnt das Warten von vorn.
 - **Nur diesen Titel:** Bei einem Link aus einer Playlist nur das eine Lied spielen.
 - **Zufällige Reihenfolge:** Playlist gemischt abspielen.
+- **Eigene Playlists:** Karte „Eigene Playlists“ → „Neue Playlist“: Name vergeben und Playlists von YouTube, Tidal und Spotify hinzufügen, Reihenfolge mit ↑/↓. Abspielen mit „▶“. Neue Titel in den Original-Playlists kommen automatisch dazu.
 - **Lautstärkeabgleich:** Einstellungen → Stream. Gleicht laute und leise Titel aneinander an. Bei Bedarf abschalten.
 - **Dienst neu starten:** Einstellungen → „🔄 Dienst neu starten“.
 - **Protokoll kopieren:** Unten bei „Protokoll“ den Knopf „📋 Alles kopieren“ drücken und den Text zum Beispiel in eine E-Mail einfügen – so lassen sich Fehler schnell weitergeben.

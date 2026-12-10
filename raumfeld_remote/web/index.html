@@ -71,6 +71,15 @@
   ol.schlange li { cursor:pointer; padding:3px 6px; border-radius:6px; }
   ol.schlange li:hover { background:var(--rand); }
   ol.schlange li.aktiv { font-weight:700; color:var(--akzent); }
+  dialog#plDialog { border:1px solid var(--rand); border-radius:12px; background:var(--karte);
+                    color:inherit; width:min(560px, 92vw); padding:16px; }
+  dialog#plDialog::backdrop { background:rgba(0,0,0,.45); }
+  #plDialog input[type=text] { width:100%; box-sizing:border-box; }
+  ol.plEintraege { margin:6px 0 0; padding:0; list-style:none; max-height:240px; overflow:auto; }
+  ol.plEintraege li { display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px solid var(--rand); }
+  ol.plEintraege .dienst { font-size:12px; padding:1px 6px; border-radius:8px; border:1px solid var(--rand); flex:none; }
+  ol.plEintraege .name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  ol.plEintraege button { padding:2px 8px; }
   /* Tidal-Playlists mit Vorschaubild ("Briefmarke") */
   .tiliste { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:6px; max-height:280px; overflow:auto; margin-top:6px; }
   .tiliste .eintrag { display:flex; align-items:center; gap:8px; padding:4px 8px 4px 4px; border:1px solid var(--rand);
@@ -177,6 +186,42 @@
         <div class="zeile abstand" style="justify-content:flex-end">
           <button type="button" id="favAbbrechen">Abbrechen</button>
           <button type="submit" class="haupt" id="favSpeichern">Speichern</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+
+  <!-- ===== Eigene Playlists (aus Playlists mehrerer Dienste zusammengesetzt) ===== -->
+  <section class="karte" id="plKarte">
+    <h2>Eigene Playlists</h2>
+    <div class="leise">Playlists von YouTube, Tidal und Spotify zu einer Playlist zusammenfassen.
+      Gespeichert werden nur Verweise – neue Titel in den Playlists der Dienste kommen automatisch dazu.</div>
+    <div class="abstand" id="plListe"></div>
+    <div class="zeile abstand">
+      <label><input type="checkbox" id="plZufall"> Zufällige Reihenfolge</label>
+      <span class="wachsen"></span>
+      <button id="btnPlNeu">＋ Neue Playlist</button>
+    </div>
+    <div class="meldung" id="plMeldung"></div>
+    <dialog id="plDialog">
+      <form method="dialog" id="plFormular">
+        <label for="plName"><strong>Name der Playlist</strong></label>
+        <input type="text" id="plName" maxlength="100" autocomplete="off">
+        <div class="abstand"><strong>Enthaltene Playlists</strong> <span class="leise">(Reihenfolge = Abspielreihenfolge)</span></div>
+        <ol class="plEintraege" id="plEintraege"></ol>
+        <div class="abstand"><strong>Hinzufügen</strong></div>
+        <div class="zeile">
+          <select id="plQuelle" class="wachsen" aria-label="Playlist hinzufügen"></select>
+          <button type="button" id="btnPlHinzu">Hinzufügen</button>
+        </div>
+        <div class="zeile abstand">
+          <input type="text" id="plLink" class="wachsen" placeholder="… oder YouTube-Link / Playlist-Link" autocomplete="off">
+          <button type="button" id="btnPlLinkHinzu">Hinzufügen</button>
+        </div>
+        <div class="meldung" id="plDialogMeldung"></div>
+        <div class="zeile abstand" style="justify-content:flex-end">
+          <button type="button" id="plAbbrechen">Abbrechen</button>
+          <button type="submit" class="haupt" id="plSpeichern">Speichern</button>
         </div>
       </form>
     </dialog>
@@ -730,6 +775,147 @@ function favoritenAnzeigen() {
     ziel.appendChild(span);
   });
 }
+// ======================================================================
+// Eigene Playlists: Verweise auf Playlists der Dienste, zu einer Playlist zusammengefasst
+// ======================================================================
+let eigenePlaylists = [];     // aus den Einstellungen: {id, name, eintraege: [{dienst, wert, name}]}
+let plBearbeitet = null;      // Kopie der Playlist, die im Dialog bearbeitet wird
+const DIENST_NAME = { youtube: "YouTube", tidal: "Tidal", spotify: "Spotify" };
+
+function playlistsAnzeigen() {
+  const ziel = $("plListe");
+  ziel.innerHTML = "";
+  if (!eigenePlaylists.length) { ziel.innerHTML = '<span class="leise">Noch keine eigene Playlist.</span>'; return; }
+  eigenePlaylists.forEach((p) => {
+    const span = document.createElement("span");
+    span.className = "favorit";
+    const spielen = document.createElement("button");
+    spielen.textContent = `▶ ${p.name} (${p.eintraege.length})`;
+    spielen.title = p.eintraege.map((e) => `${DIENST_NAME[e.dienst]}: ${e.name}`).join("\n") || "leer";
+    spielen.onclick = () => playlistAbspielen(p, spielen);
+    const bearbeiten = document.createElement("button");
+    bearbeiten.textContent = "✎"; bearbeiten.title = "Bearbeiten";
+    bearbeiten.onclick = () => playlistDialogOeffnen(p);
+    const weg = document.createElement("button");
+    weg.textContent = "✕"; weg.title = "Playlist löschen";
+    weg.onclick = async () => {
+      if (!confirm(`Eigene Playlist „${p.name}“ für alle löschen?\n(Die Playlists bei den Diensten bleiben unverändert.)`)) return;
+      eigenePlaylists = eigenePlaylists.filter((x) => x.id !== p.id);
+      await playlistsSpeichern();
+    };
+    span.append(spielen, bearbeiten, weg);
+    ziel.appendChild(span);
+  });
+}
+
+async function playlistsSpeichern() {
+  try {
+    await api("/api/einstellungen", { playlists: eigenePlaylists });
+    const e = await api("/api/einstellungen");        // Kennungen der neuen Playlists vom Dienst holen
+    eigenePlaylists = e.playlists || [];
+    playlistsAnzeigen();
+    return true;
+  } catch (e) { melden("plMeldung", e.message, true); return false; }
+}
+
+async function playlistAbspielen(p, knopf) {
+  melden("plMeldung", "Titel werden gelesen …");
+  knopf.disabled = true;
+  try {
+    const { meldung } = await api("/api/playlist/abspielen", { box: boxId(), playlist: p.id, zufall: $("plZufall").checked });
+    melden("plMeldung", meldung);
+    zustandHolen();
+  } catch (e) { melden("plMeldung", e.message, true); }
+  finally { knopf.disabled = false; }
+}
+
+/** Zeigt die Eintraege der gerade bearbeiteten Playlist mit Auf/Ab/Entfernen. */
+function plEintraegeAnzeigen() {
+  const liste = $("plEintraege");
+  liste.innerHTML = "";
+  if (!plBearbeitet.eintraege.length) liste.innerHTML = '<li class="leise">Noch nichts ausgewählt.</li>';
+  plBearbeitet.eintraege.forEach((e, i) => {
+    const li = document.createElement("li");
+    const dienst = document.createElement("span"); dienst.className = "dienst"; dienst.textContent = DIENST_NAME[e.dienst];
+    const name = document.createElement("span"); name.className = "name"; name.textContent = e.name; name.title = e.wert;
+    const knopf = (text, titel, aktion, aus) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.title = titel;
+      b.disabled = !!aus; b.onclick = () => { aktion(); plEintraegeAnzeigen(); }; return b;
+    };
+    const tausch = (a, b) => { const l = plBearbeitet.eintraege; [l[a], l[b]] = [l[b], l[a]]; };
+    li.append(dienst, name,
+      knopf("↑", "nach oben", () => tausch(i, i - 1), i === 0),
+      knopf("↓", "nach unten", () => tausch(i, i + 1), i === plBearbeitet.eintraege.length - 1),
+      knopf("✕", "entfernen", () => plBearbeitet.eintraege.splice(i, 1)));
+    liste.appendChild(li);
+  });
+}
+
+/** Fuellt die Auswahl der addierbaren Playlists: Favoriten (YouTube), Tidal, Spotify (soweit verbunden). */
+async function plQuellenLaden() {
+  const auswahl = $("plQuelle");
+  auswahl.innerHTML = "";
+  const gruppe = (titel, eintraege) => {
+    if (!eintraege.length) return;
+    const g = document.createElement("optgroup"); g.label = titel;
+    for (const e of eintraege) {
+      const o = document.createElement("option");
+      o.value = JSON.stringify({ dienst: e.dienst, wert: e.wert, name: e.name });
+      o.textContent = e.name; g.appendChild(o);
+    }
+    auswahl.appendChild(g);
+  };
+  gruppe("YouTube-Favoriten", favoriten.map((f) => ({ dienst: "youtube", wert: f.url, name: f.name })));
+  // Tidal/Spotify: nur wenn verbunden; sonst liefert der Dienst einen Fehler, der hier bewusst ignoriert wird
+  const [tidal, spotify] = await Promise.all([
+    api("/api/tidal/playlists").then((r) => r.playlists).catch(() => []),
+    api("/api/spotify/playlists").then((r) => r.playlists).catch(() => [])]);
+  gruppe("Tidal", tidal.map((p) => ({ dienst: "tidal", wert: String(p.id), name: p.name.replace(/^♥\s*/, "♥ ") })));
+  gruppe("Spotify", spotify.map((p) => ({ dienst: "spotify", wert: String(p.id), name: p.name })));
+  if (!auswahl.children.length)
+    auswahl.innerHTML = '<option value="">Keine Playlists verfügbar – Favoriten anlegen oder Dienst verbinden</option>';
+}
+
+async function playlistDialogOeffnen(vorhanden) {
+  plBearbeitet = vorhanden ? JSON.parse(JSON.stringify(vorhanden)) : { id: "", name: "", eintraege: [] };
+  $("plName").value = plBearbeitet.name;
+  $("plLink").value = "";
+  melden("plDialogMeldung", "");
+  plEintraegeAnzeigen();
+  $("plDialog").showModal();
+  await plQuellenLaden();
+}
+
+function plEintragHinzu(eintrag) {
+  if (plBearbeitet.eintraege.some((e) => e.dienst === eintrag.dienst && e.wert === eintrag.wert))
+    return melden("plDialogMeldung", "Diese Playlist ist schon enthalten.", true);
+  plBearbeitet.eintraege.push(eintrag);
+  melden("plDialogMeldung", "");
+  plEintraegeAnzeigen();
+}
+$("btnPlNeu").onclick = () => playlistDialogOeffnen(null);
+$("plAbbrechen").onclick = () => $("plDialog").close();
+$("btnPlHinzu").onclick = () => {
+  if ($("plQuelle").value) plEintragHinzu(JSON.parse($("plQuelle").value));
+};
+$("btnPlLinkHinzu").onclick = () => {
+  const link = $("plLink").value.trim();
+  if (!/^https?:\/\//i.test(link)) return melden("plDialogMeldung", "Bitte einen vollständigen Link (https://…) eingeben.", true);
+  const tidalLink = /tidal\.com/i.test(link);       // Tidal-Links gehen ueber den Tidal-Dienst
+  plEintragHinzu({ dienst: tidalLink ? "tidal" : "youtube", wert: link, name: link.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60) });
+  $("plLink").value = "";
+};
+$("plFormular").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const name = $("plName").value.trim();
+  if (!name) return melden("plDialogMeldung", "Bitte einen Namen eingeben.", true);
+  plBearbeitet.name = name;
+  const alt = eigenePlaylists;
+  eigenePlaylists = plBearbeitet.id ? alt.map((p) => (p.id === plBearbeitet.id ? plBearbeitet : p)) : [...alt, plBearbeitet];
+  if (await playlistsSpeichern()) $("plDialog").close();
+  else eigenePlaylists = alt;
+};
+
 async function favoritenSpeichern() {
   try { await api("/api/einstellungen", { favoriten }); favoritenAnzeigen(); }
   catch (e) { alert(e.message); }
@@ -821,6 +1007,8 @@ async function einstellungenHolen() {
   $("spClientId").value = e.spotify_client_id || "";
   favoriten = e.favoriten;
   favoritenAnzeigen();
+  eigenePlaylists = e.playlists || [];
+  playlistsAnzeigen();
   ausgeblendeteAnzeigen(e.ausgeblendete_boxen || []);
 }
 const zeilen = (id) => $(id).value.split("\n").map((z) => z.trim()).filter(Boolean);
