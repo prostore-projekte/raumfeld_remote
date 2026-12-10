@@ -10,11 +10,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Handbuch – Raumfeld Remote</title>
+<script>/* Farbschema: "hell" / "dunkel" erzwingen, sonst System (auto) */
+try { var t = localStorage.getItem("theme"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.theme = t; } catch (e) { /* Speicher nicht verfuegbar */ }</script>
+<script>/* Wechselt der Nutzer im Hauptfenster das Schema, zieht das Handbuch (iframe) live mit */
+addEventListener("storage", function (e) {
+  if (e.key !== "theme" && e.key !== null) return;
+  var t = null; try { t = localStorage.getItem("theme"); } catch (x) { /* ignorieren */ }
+  if (t === "hell" || t === "dunkel") document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+});</script>
 <style>
   :root { --bg:#fff; --text:#1d2330; --leise:#6b7280; --akzent:#2f6fde; --rand:#d6d9e0; --box:#f4f5f7; --warn:#fff4d6; --warn-text:#7a5300; }
+  :root { color-scheme: light; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#1e232b; --text:#e6e9ef; --leise:#9aa3b2; --rand:#353b46; --box:#14171c; --warn:#3a3017; --warn-text:#ffd98a; }
+    :root:not([data-theme="hell"]) { color-scheme: dark; --bg:#1e232b; --text:#e6e9ef; --leise:#9aa3b2; --rand:#353b46; --box:#14171c; --warn:#3a3017; --warn-text:#ffd98a; }
   }
+  :root[data-theme="dunkel"] { color-scheme: dark; --bg:#1e232b; --text:#e6e9ef; --leise:#9aa3b2; --rand:#353b46; --box:#14171c; --warn:#3a3017; --warn-text:#ffd98a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 "Segoe UI", system-ui, sans-serif; }
   .kopf { position:sticky; top:0; background:var(--bg); border-bottom:1px solid var(--rand); padding:10px 16px; z-index:2; }
@@ -70,6 +81,7 @@
 <h2>Die Oberfläche im Überblick</h2>
 <p>Oben links der <b>Player</b>, rechts daneben die <b>Warteschlange</b>, darunter die <b>Dienste</b> nebeneinander.
 Einstellungen, Protokoll und dieses Handbuch öffnen sich als Fenster über die Symbole oben rechts im Player.</p>
+<p><b>Farbschema:</b> Das Symbol 🌓 in der Kopfzeile der Seite (neben „Abmelden“) wechselt bei jedem Klick zwischen <i>automatisch</i> (folgt der Einstellung von Windows/Browser), <i>hell</i> ☀️ und <i>dunkel</i> 🌙. Die Wahl wird im Browser gemerkt (pro Gerät) und gilt auch für Anmeldeseite und Handbuch.</p>
 <a href="handbuch/uebersicht.png" target="_blank"><img class="bild" src="handbuch/uebersicht.png" alt="Übersicht mit nummerierten Bereichen" loading="lazy"></a>
 <table>
   <tr><th>Nr.</th><th>Bereich</th><th>Was hier passiert</th></tr>

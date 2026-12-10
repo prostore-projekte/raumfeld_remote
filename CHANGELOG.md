@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.24.0 – 10.12.2026
+### Neu (Web-Oberfläche)
+- **Farbschema-Umschalter** 🌓 in der Kopfzeile: automatisch (System) → hell → dunkel; die Wahl wird im Browser gemerkt
+  und gilt auch für Anmeldeseite und Handbuch (das Handbuch-Fenster zieht live mit). Der Dunkelmodus per Systemeinstellung bestand schon, ließ sich aber nicht von Hand wählen
+- Formularelemente und Scrollleisten folgen dem Schema (`color-scheme`)
+- Handbuch: Hinweis zum Farbschema im Kapitel „Überblick“
+
 ## 0.23.0 – 10.12.2026
 ### Geändert (Web-Oberfläche, neues Layout)
 - **Player oben**, daneben die **Warteschlange**; darunter die **Dienste nebeneinander** (YouTube, Tidal, Spotify, Meine Playlists).

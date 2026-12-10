@@ -117,6 +117,7 @@ Die Einstellungen in `C:\ProgramData\RaumfeldRemote` bleiben dabei erhalten (fü
 - **Dienst neu starten:** Einstellungen → „🔄 Dienst neu starten“.
 - **Protokoll kopieren:** Oben rechts im Player auf den Käfer **🐞** klicken, dann „📋 Alles kopieren“ drücken und den Text zum Beispiel in eine E-Mail einfügen – so lassen sich Fehler schnell weitergeben.
 - **Handbuch:** Oben rechts im Player auf **?** klicken. Das Handbuch öffnet sich als kleines Fenster, das den Player nicht verdeckt (verschiebbar), mit Suche und Bildern. Als eigene Seite: `/handbuch`.
+- **Farbschema (ab 0.24.0):** Knopf 🌓 oben neben „Abmelden“ – automatisch (System), hell oder dunkel; wird im Browser gemerkt.
 - **Aufbau der Seite (ab 0.23.0):** Oben der Player (mit Vorschaubild, gewähltem Lautsprecher und den Symbolen 🐞 ⚙ ?) und daneben die Warteschlange; darunter die Dienste YouTube, Tidal, Spotify und „Meine Playlists“ nebeneinander – der angeklickte wird groß, die anderen werden klein.
 - **Quelle:** Unter dem Titel steht, von welchem Dienst er kommt (YouTube, YouTube Music, Tidal, Spotify über YouTube, Datei); neben „Warteschlange“ steht die Quelle der ganzen Liste. Bei Wiedergabe aus der Raumfeld-App ist der Dienst nicht bekannt.
 - **☆ Als Favorit:** Speichert den Link als Knopf zum schnellen Wiederabspielen (für alle sichtbar). Der Name der Playlist und ihr kleines Bild werden automatisch vorgeschlagen; den Namen kannst du ändern. Findet sich kein passender Name, wählst du selbst einen. (Bei Spotify- und Tidal-Links gibt es keinen Vorschlag.)

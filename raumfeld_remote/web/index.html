@@ -10,14 +10,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raumfeld Remote</title>
+<script>/* Farbschema: "hell" / "dunkel" erzwingen, sonst System (auto) */
+try { var t = localStorage.getItem("theme"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.theme = t; } catch (e) { /* Speicher nicht verfuegbar */ }</script>
 <style>
   /* ---------- Farben (hell/dunkel) ---------- */
   :root { --bg:#f4f5f7; --karte:#fff; --text:#1d2330; --leise:#6b7280; --akzent:#2f6fde;
           --rand:#d6d9e0; --fehler:#c0392b; --warn-bg:#fff4d6; --warn-text:#7a5300; --ok:#1e8e3e; }
+  :root { color-scheme: light; }
+  /* Dunkel: automatisch per Systemeinstellung (ausser Nutzer erzwingt "hell") ... */
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#14171c; --karte:#1e232b; --text:#e6e9ef; --leise:#9aa3b2; --rand:#353b46;
-            --warn-bg:#3a3017; --warn-text:#ffd98a; }
+    :root:not([data-theme="hell"]) { color-scheme: dark; --bg:#14171c; --karte:#1e232b; --text:#e6e9ef;
+            --leise:#9aa3b2; --rand:#353b46; --warn-bg:#3a3017; --warn-text:#ffd98a; }
   }
+  /* ... oder erzwungen ueber den Umschalter in der Kopfzeile */
+  :root[data-theme="dunkel"] { color-scheme: dark; --bg:#14171c; --karte:#1e232b; --text:#e6e9ef;
+            --leise:#9aa3b2; --rand:#353b46; --warn-bg:#3a3017; --warn-text:#ffd98a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
   header { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--karte);
@@ -174,6 +181,7 @@
 <header>
   <h1>🔊 Raumfeld Remote</h1>
   <span class="leise" id="version"></span>
+  <button class="icon" id="btnTheme" title="Farbschema" aria-label="Farbschema umschalten">🌓</button>
   <a href="/logout">Abmelden</a>
 </header>
 
@@ -1504,6 +1512,33 @@ function handbuchUmschalten(kapitel) {
   fenster.hidden = false;
 }
 $("btnHandbuch").onclick = () => handbuchUmschalten();
+
+// ---------- Farbschema: Auto (System) -> Hell -> Dunkel -> Auto ----------
+const THEMEN = [
+  { wert: "auto",   symbol: "🌓", text: "Farbschema: automatisch (System)" },
+  { wert: "hell",   symbol: "☀️", text: "Farbschema: hell" },
+  { wert: "dunkel", symbol: "🌙", text: "Farbschema: dunkel" },
+];
+function themeAnwenden(wert) {
+  // "auto" = Attribut entfernen, dann entscheidet die Systemeinstellung
+  if (wert === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = wert;
+  const t = THEMEN.find(x => x.wert === wert) || THEMEN[0];
+  $("btnTheme").textContent = t.symbol;
+  $("btnTheme").title = t.text + " – Klick zum Wechseln";
+}
+function themeLesen() {
+  try { const w = localStorage.getItem("theme"); return w === "hell" || w === "dunkel" ? w : "auto"; }
+  catch (e) { return "auto"; }
+}
+$("btnTheme").onclick = () => {
+  const i = THEMEN.findIndex(x => x.wert === themeLesen());
+  const neu = THEMEN[(i + 1) % THEMEN.length].wert;
+  try { if (neu === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", neu); }
+  catch (e) { /* Speicher nicht verfuegbar: gilt nur bis zum Neuladen */ }
+  themeAnwenden(neu);
+};
+themeAnwenden(themeLesen());
 $("handbuchSchliessen").onclick = () => { $("handbuchFenster").hidden = true; };
 // Handbuch-Fenster am Kopf verschiebbar (so laesst sich eine verdeckte Stelle der Seite freilegen)
 $("handbuchFenster").querySelector(".fkopf").addEventListener("pointerdown", (ev) => {

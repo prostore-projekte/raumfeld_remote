@@ -1,6 +1,6 @@
 # Handover – Raumfeld Remote
 
-Stand: 10.12.2026 · Version 0.23.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
+Stand: 10.12.2026 · Version 0.24.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
 
 **Kurz:** Zwei Varianten – Desktop-Programm (Einzelplatz, funktioniert bei Sascha) und **zentraler Dienst mit
 Web-Oberfläche + Installer** fürs Büro (Hauptweg, Abschnitt 7a; auf dem Terminalserver noch nicht installiert).
@@ -90,6 +90,7 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
 - ✘ **GUI vor 19.11.2026 nie ausgeführt** (der Sandbox fehlte `tkinter`, Installation hing)
 - ✔ Desktop-Programm auf Windows mit echten Boxen (VPN) getestet; ✘ Spotify-Konto noch nie echt getestet
 - ✘ `build_exe.bat` ungetestet
+- ✔ 0.24.0 (Sandbox, Playwright): Umschalter durchgeklickt (auto→hell→dunkel→auto) bei Systemschema hell und dunkel; Hintergrundfarben von Seite, Login und Handbuch-iframe (live) korrekt; Wahl bleibt nach Reload. Nicht im echten Windows-Browser geprüft.
 - ✔ 0.23.0 (Sandbox, Playwright): Dienstwechsel (Breiten 608/175 px), Merken nach Reload, Reiter/Fenster, Escape, Handbuch-Fenster (Bilder 12/12 geladen, Suche, Verschieben, Kapitelsprung), Schutz von /handbuch und Bildern (Login nötig, kein Pfad-Ausbruch), Handy-Breite 420 px ohne Querscroll, Dunkelmodus (Screenshot); bisherige Tests (Kopieren, Tidal, Playlists, Scrollen) im neuen Layout wiederholt – dabei Fehler im Kopier-Umweg gefunden und behoben. **Nicht geprüft:** Aussehen im echten Windows-Browser, YouTube-Vorschaubild mit echtem Internet (Sandbox sperrt i.ytimg.com), Handbuch-Inhalt von Sascha gegengelesen. Desktop-GUI (`gui.py`) unverändert. Handbuch-Bilder bei Oberflächen-Änderungen neu erzeugen: `entwicklung/handbuch_bilder.py` (Anleitung im Kopf der Datei).
 - ✔ 0.22.0 (Sandbox): Oberfläche per Playwright (anlegen, Reihenfolge, Duplikat-/Link-Prüfung, Speichern, Reload, Bearbeiten, Löschen; Tidal/Spotify-Listen nachgebaut); Abspiellogik mit Attrappen (Reihenfolge, Nachladen, Fehler einzelner Einträge, Duplikate, leere/unbekannte Playlist). **Nicht mit echten Konten und nicht an der Box geprüft.** Offen: Desktop-GUI (`gui.py`) kennt eigene Playlists nicht; Spotify-Einträge laufen wie bisher über YouTube-Suche (kein Spotify Connect); sehr große Playlists brauchen beim Nachladen entsprechend lange.
 - ✔ 0.21.2 (Sandbox): Diagnose gegen nachgebaute Box (mit/ohne Aktion, unerreichbar). **Offen:** Antwort der echten Box aus dem Protokoll („Diagnose Speaker Büro: …“) abwarten. Nur wenn „wird angeboten“: nahtlosen Wechsel bauen (Titelwechsel ohne STOPPED erkennen, Rückfall auf bisheriges Verhalten). Sonst verwerfen.
@@ -296,6 +297,7 @@ Nicht doppelt bauen: **Geräte ausblenden** (0.16.0) und **Fortschritt im Web** 
 | 20.11.2026 | 0.15.0 | Kontrollanzeige (Box spielt/Daten fließen), Fortschritt eigener Streams, UTF-8-Titel |
 | 03.12.2026 | 0.16.0 | Geräte ausblenden, Fortschritt aus eigener Messung, Diagnose Box-Position |
 | 03.12.2026 | 0.16.1 | README für Einsteiger neu gegliedert, kein Browser-Cache für Seiten/API |
+| 10.12.2026 | 0.24.0 | Farbschema-Umschalter (auto/hell/dunkel) für Oberfläche, Login und Handbuch |
 | 10.12.2026 | 0.23.0 | Neues Layout (Player+Warteschlange oben, Dienste nebeneinander, Fenster für Einstellungen/Konten/Protokoll), Handbuch mit Bildern, Cover im Player |
 | 10.12.2026 | 0.22.0 | Eigene Playlists aus YouTube/Tidal/Spotify (Verweise), Web-Oberfläche |
 | 08.12.2026 | 0.21.2 | Diagnose: bietet die Box SetNextAVTransportURI an? (Protokollzeile) |
