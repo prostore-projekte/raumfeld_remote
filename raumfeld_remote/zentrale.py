@@ -25,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -32,12 +33,13 @@ from pathlib import Path
 from .einstellungen import konfig_ordner
 from .player import Wiedergabe
 from .protokoll import protokoll
-from .quellen import KEIN_FENSTER, Titel, favorit_vorschlag, finde_programm, titel_liste_aufbauen
+from .quellen import (KEIN_FENSTER, Titel, favorit_vorschlag, finde_programm, titel_liste_aufbauen,
+                      youtube_vorschaubild)
 from .spotify import Spotify, SpotifyFehler
 from .stream_server import StreamServer
 from .tidal import PRAEFIX as TIDAL_PRAEFIX
 from .tidal import QUALITAETEN as TIDAL_QUALITAETEN
-from .tidal import Tidal
+from .tidal import Tidal, TidalFehler
 from .upnp import (Renderer, avt, hole_lautstaerke, hole_wiedergabe_info, hole_zustand, lokale_ip_zu,
                    netz_adressen, port_neu_suchen, renderer_laden, renderer_suchen, setze_lautstaerke)
 
@@ -66,6 +68,10 @@ STANDARD: dict = {
     # Liste aus {"kennung": UDN bzw. Host+Pfad, "name": Anzeigename}
     "ausgeblendete_boxen": [],
     "favoriten": [],            # Liste aus {"name": ..., "url": ..., "bild": ... (optional)}
+    # Eigene Playlists, zusammengesetzt aus Playlists der Dienste (als Verweise, nicht als Kopie):
+    # Liste aus {"id": ..., "name": ..., "eintraege": [{"dienst": "youtube"|"tidal"|"spotify",
+    #                                                   "wert": Link/Playlist-ID, "name": Anzeigename}]}
+    "playlists": [],
     # Ruhezeiten: Liste aus {"tage": [0..6] (0 = Montag), "von": "HH:MM", "bis": "HH:MM"}
     # "bis" vor "von" bedeutet: ueber Mitternacht (z. B. 21:00 bis 07:00)
     "ruhezeiten": [],
@@ -105,6 +111,39 @@ ANFANG_TITEL = 25
 
 # Wochentage fuer Meldungen (Index wie datetime.weekday())
 WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+
+PLAYLIST_DIENSTE = ("youtube", "tidal", "spotify")
+
+
+def playlists_pruefen(roh) -> list[dict]:
+    """
+    Prueft die eigenen Playlists aus der Oberflaeche und gibt eine bereinigte Kopie zurueck:
+    Namen gekuerzt, unbekannte Dienste und leere Eintraege verworfen, Kennungen eindeutig.
+    Wirft ValueError, wenn die Struktur grundsaetzlich falsch ist oder ein Name fehlt.
+    """
+    if not isinstance(roh, list):
+        raise ValueError("Ungültige Playlist-Daten.")
+    ergebnis, benutzt = [], set()
+    for p in roh[:100]:
+        if not isinstance(p, dict):
+            raise ValueError("Ungültige Playlist-Daten.")
+        name = str(p.get("name", "")).strip()[:100]
+        if not name:
+            raise ValueError("Jede Playlist braucht einen Namen.")
+        kennung = str(p.get("id", "")).strip()[:40]
+        if not kennung or kennung in benutzt:
+            kennung = "pl" + uuid.uuid4().hex[:8]
+        benutzt.add(kennung)
+        eintraege = []
+        for e in (p.get("eintraege") or [])[:200]:
+            dienst, wert = str(e.get("dienst", "")), str(e.get("wert", "")).strip()[:1000]
+            if dienst not in PLAYLIST_DIENSTE or not wert:
+                continue
+            eintraege.append({"dienst": dienst, "wert": wert,
+                              "name": (str(e.get("name", "")).strip() or wert)[:100]})
+        ergebnis.append({"id": kennung, "name": name, "eintraege": eintraege})
+    return ergebnis
 
 
 class DienstEinstellungen:
@@ -518,6 +557,116 @@ class Zentrale:
             meldung += " Weitere Titel der Playlist werden nachgeladen …"
         return meldung
 
+    # ------------------------------------------------------- eigene Playlists
+    def _eintrag_titel(self, eintrag: dict, bis: int | None = None,
+                       ab: int | None = None) -> list[Titel]:
+        """
+        Loest einen Eintrag einer eigenen Playlist in Titel auf (je nach Dienst).
+        Wirft ValueError mit lesbarem Text, wenn das nicht klappt (z. B. nicht angemeldet).
+        bis/ab gelten nur fuer YouTube-Playlists (Anfang sofort, Rest spaeter).
+        """
+        dienst, wert = eintrag["dienst"], eintrag["wert"]
+        try:
+            if dienst == "youtube":
+                liste, fehler = titel_liste_aufbauen([wert], self._cookie_args(), False, bis=bis, ab=ab)
+                if not liste and fehler:
+                    raise ValueError(" ".join(fehler))
+                return liste
+            if dienst == "tidal":
+                titel, _beschreibung = self.tidal.titel_liste(wert)
+                return [Titel(f"{TIDAL_PRAEFIX}{kennung}", name, "Tidal") for kennung, name in titel]
+            if dienst == "spotify":
+                namen = self.spotify.playlist_titel(wert)
+                # "ytsearch1:" laesst yt-dlp erst beim Abspielen den ersten Treffer suchen
+                return [Titel(f"ytsearch1:{n}", n, "Spotify (über YouTube)") for n in namen]
+        except (TidalFehler, SpotifyFehler) as exc:
+            raise ValueError(str(exc)) from exc
+        raise ValueError(f"Unbekannter Dienst „{dienst}“.")
+
+    def playlist_abspielen(self, location: str, playlist_id: str, zufall: bool, wer: str) -> str:
+        """
+        Spielt eine eigene Playlist (Verweise auf Playlists verschiedener Dienste) ab.
+        Der erste ladbare Eintrag startet sofort, alle weiteren werden im Hintergrund eingelesen
+        und angehaengt. Gleiche Titel aus mehreren Playlists kommen nur einmal vor.
+        Bei zufall wird die Reihenfolge der Eintraege gewuerfelt, die Titel der nachgeladenen
+        Eintraege werden gemischt (der zuerst gestartete Eintrag bleibt zusammenhaengend gemischt).
+        """
+        self._ruhezeit_sperre()
+        playlist = next((p for p in self.einst["playlists"] if p["id"] == playlist_id), None)
+        if playlist is None:
+            raise ValueError("Diese Playlist gibt es nicht mehr.")
+        eintraege = list(playlist["eintraege"])
+        if not eintraege:
+            raise ValueError("Die Playlist ist noch leer – bitte zuerst Playlists hinzufügen.")
+        dienste = {e["dienst"] for e in eintraege}
+        if finde_programm("ffmpeg") is None:
+            raise ValueError("ffmpeg fehlt auf dem Server – bitte neu installieren.")
+        if dienste & {"youtube", "spotify"} and finde_programm("yt-dlp") is None:
+            raise ValueError("yt-dlp fehlt auf dem Server – bitte neu installieren.")
+        box = self._box(location)
+        if zufall:
+            random.shuffle(eintraege)
+        protokoll(f"{wer}: Eigene Playlist „{playlist['name']}“ ({len(eintraege)} Einträge) "
+                  f"auf {box.renderer.name}")
+
+        # Ersten ladbaren Eintrag aufloesen und starten; Fehler einzelner Eintraege nur melden
+        hinweise: list[str] = []
+        erste: list[Titel] = []
+        start_nr = 0
+        teilweise = False       # erster Eintrag war eine grosse YouTube-Playlist, Rest fehlt noch
+        for start_nr, eintrag in enumerate(eintraege):
+            gross = eintrag["dienst"] == "youtube" and "list=" in eintrag["wert"]
+            try:
+                erste = self._eintrag_titel(eintrag, bis=ANFANG_TITEL if gross else None)
+            except ValueError as exc:
+                hinweise.append(f"„{eintrag['name']}“: {exc}")
+                protokoll(f"  Hinweis: „{eintrag['name']}“ übersprungen: {exc}")
+                continue
+            if erste:
+                teilweise = gross and len(erste) >= ANFANG_TITEL
+                break
+        if not erste:
+            raise ValueError("Keine abspielbaren Titel gefunden. " + " ".join(hinweise))
+
+        meldung = self._liste_starten(box, erste, zufall, wer)
+        wiedergabe = box.wiedergabe
+        rest = eintraege[start_nr + 1:]
+        if teilweise or rest:
+            threading.Thread(target=self._playlist_nachladen,
+                             args=(box, wiedergabe, eintraege[start_nr], teilweise, rest,
+                                   {t.quelle for t in erste}, zufall), daemon=True).start()
+            meldung += " Weitere Titel werden nachgeladen …"
+        if hinweise:
+            meldung += " Übersprungen: " + "; ".join(hinweise)
+        return f"„{playlist['name']}“: {meldung}"
+
+    def _playlist_nachladen(self, box: BoxZustand, wiedergabe, erster: dict, erster_teilweise: bool,
+                            rest: list[dict], bekannt: set[str], zufall: bool) -> None:
+        """Hintergrund: restliche Titel (Rest des ersten Eintrags, weitere Eintraege) anhaengen."""
+        beginn = time.monotonic()
+        neu: list[Titel] = []
+        quellen = ([(erster, ANFANG_TITEL + 1)] if erster_teilweise else []) + [(e, None) for e in rest]
+        for eintrag, ab in quellen:
+            # Inzwischen etwas anderes gestartet? Dann abbrechen.
+            if box.wiedergabe is not wiedergabe or not wiedergabe.laeuft:
+                return
+            try:
+                titel = self._eintrag_titel(eintrag, ab=ab)
+            except ValueError as exc:
+                protokoll(f"  {box.renderer.name}: „{eintrag['name']}“ übersprungen: {exc}")
+                continue
+            for t in titel:
+                if t.quelle not in bekannt:       # Duplikate (z. B. gleiches Video in 2 Playlists)
+                    bekannt.add(t.quelle)
+                    neu.append(t)
+        if box.wiedergabe is not wiedergabe or not wiedergabe.laeuft or not neu:
+            return
+        if zufall:
+            random.shuffle(neu)
+        wiedergabe.anhaengen(neu)
+        protokoll(f"  {box.renderer.name}: {len(neu)} weitere Titel der eigenen Playlist nachgeladen "
+                  f"({time.monotonic() - beginn:.0f} s).")
+
     def _rest_nachladen(self, box: BoxZustand, wiedergabe, url: str, zufall: bool) -> None:
         """Hintergrund: restliche Titel einer grossen Playlist laden und anhaengen."""
         beginn = time.monotonic()
@@ -780,6 +929,8 @@ class Zentrale:
                     "dienste": box.wiedergabe.dienste if laeuft else [],
                     "dienst": box.wiedergabe.dienst_aktuell if laeuft else "",
                     "index": index,
+                    # Vorschaubild des aktuellen Titels, falls die Box kein Cover meldet (YouTube)
+                    "cover_ersatz": youtube_vorschaubild(box.wiedergabe.quelle_aktuell) if laeuft else "",
                     "jetzt": box.jetzt,
                     "vorbereitung": bool(laeuft and box.wiedergabe.vorbereitung),
                     # Eigene Messung: Position/Dauer/gesendete Bytes des aktuellen Titels
@@ -845,6 +996,8 @@ class Zentrale:
                     eintrag["bild"] = bild
                 favoriten.append(eintrag)
             werte["favoriten"] = favoriten
+        if "playlists" in neu:
+            werte["playlists"] = playlists_pruefen(neu["playlists"])
         netze_neu = "such_netze" in werte and werte["such_netze"] != self.einst["such_netze"]
         self.einst.setzen(**werte)
         if netze_neu:

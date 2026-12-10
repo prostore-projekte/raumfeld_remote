@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -81,6 +82,17 @@ def js_runtime_argumente() -> list[str]:
 # ---------------------------------------------------------------------------
 # Titel-Liste aufbauen
 # ---------------------------------------------------------------------------
+
+def youtube_vorschaubild(quelle: str) -> str:
+    """
+    Adresse des YouTube-Vorschaubilds (320x180) zu einer Quelle wie
+    "https://www.youtube.com/watch?v=<ID>" oder "https://youtu.be/<ID>". Sonst "".
+    Wird als Ersatz angezeigt, wenn die Box selbst kein Cover meldet (bei unseren Streams
+    meldet sie keins). Es wird nichts heruntergeladen - nur die Adresse gebildet.
+    """
+    treffer = re.search(r"(?:[?&]v=|youtu\.be/)([\w-]{11})(?![\w-])", quelle or "")
+    return f"https://i.ytimg.com/vi/{treffer.group(1)}/mqdefault.jpg" if treffer else ""
+
 
 def titel_liste_aufbauen(eingaben: list[str], cookie_args: list[str],
                          einzeln: bool = False, bis: int | None = None,

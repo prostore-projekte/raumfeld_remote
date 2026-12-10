@@ -3,6 +3,48 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.24.0 – 10.12.2026
+### Neu (Web-Oberfläche)
+- **Farbschema-Umschalter** 🌓 in der Kopfzeile: automatisch (System) → hell → dunkel; die Wahl wird im Browser gemerkt
+  und gilt auch für Anmeldeseite und Handbuch (das Handbuch-Fenster zieht live mit). Der Dunkelmodus per Systemeinstellung bestand schon, ließ sich aber nicht von Hand wählen
+- Formularelemente und Scrollleisten folgen dem Schema (`color-scheme`)
+- Handbuch: Hinweis zum Farbschema im Kapitel „Überblick“
+
+## 0.23.0 – 10.12.2026
+### Geändert (Web-Oberfläche, neues Layout)
+- **Player oben**, daneben die **Warteschlange**; darunter die **Dienste nebeneinander** (YouTube, Tidal, Spotify, Meine Playlists).
+  Der angeklickte Dienst wird groß, die anderen schrumpfen auf ihren Kopf (auf dem Handy untereinander); die Wahl wird im Browser gemerkt
+- **Geräteauswahl** nur noch klein im Player (Anzeige); Wechseln unter ⚙ Einstellungen → Lautsprecher
+- **Einstellungen** und **Konten** sind ein gemeinsames Fenster (⚙ oben rechts im Player) mit den Reitern Lautsprecher, Konten, Allgemein;
+  „Speichern“ und „Dienst neu starten“ stehen immer sichtbar unten
+- **Protokoll** als Fenster hinter dem Käfer 🐞; Fehlermeldungen erkennt man am rot umrandeten Käfer
+- **Vorschaubild** des aktuellen Titels links vor dem Namen; meldet die Box kein Cover, wird bei YouTube-Titeln das YouTube-Vorschaubild genommen
+  (`cover_ersatz` im Zustand, `quellen.youtube_vorschaubild`)
+### Hinzugefügt
+- **Handbuch** (? im Player): schwebendes Fenster (verschiebbar, Größe änderbar), das den Player nicht sperrt; mit Suche, Inhaltsverzeichnis und Bildern.
+  Auch als eigene Seite unter `/handbuch` (nur angemeldet). Bilder entstehen mit `entwicklung/handbuch_bilder.py` aus der echten Oberfläche (Beispieldaten)
+### Behoben
+- „Alles kopieren“ im Protokoll-Fenster: Der Umweg ohne Zwischenablage-Schnittstelle (http) legte das Textfeld außerhalb des modalen Fensters ab,
+  wo es gesperrt ist; es liegt jetzt im Fenster
+
+## 0.22.0 – 10.12.2026
+### Hinzugefügt
+- **Eigene Playlists** (Web-Oberfläche, Karte „Eigene Playlists“): Playlists von YouTube (Favoriten oder Link), Tidal
+  (inkl. „Meine Titel“) und Spotify zu einer Playlist zusammenfassen. Reihenfolge per ↑/↓, Bearbeiten, Löschen; gilt für
+  alle Benutzer. Es werden nur **Verweise** gespeichert – neue Titel in den Playlists der Dienste kommen automatisch dazu
+- Abspielen über `POST /api/playlist/abspielen` (`Zentrale.playlist_abspielen`): der erste ladbare Eintrag startet sofort,
+  die übrigen werden im Hintergrund eingelesen und angehängt; gleiche Titel aus mehreren Playlists nur einmal; ist ein
+  Eintrag nicht lesbar (z. B. Tidal nicht angemeldet), wird er übersprungen und in der Meldung genannt
+- Mit „Zufällige Reihenfolge“ wird die Reihenfolge der Einträge gewürfelt; die später angehängten Titel werden gemischt.
+  Der zuerst gestartete Eintrag ist in sich gemischt, aber nicht mit den anderen durchmischt
+- Neue Einstellung `playlists` (geprüft beim Speichern: Namen gekürzt, unbekannte Dienste verworfen, Kennungen eindeutig)
+
+## 0.21.2 – 08.12.2026
+### Hinzugefügt
+- Diagnose im Protokoll: Beim Start einer Wiedergabe steht dort, ob die Box `SetNextAVTransportURI` anbietet
+  („Diagnose <Box>: SetNextAVTransportURI wird angeboten / wird NICHT angeboten“, mit Liste aller Aktionen).
+  Grundlage für die Entscheidung, ob ein nahtloser Titelwechsel ohne Pause möglich ist. Am Abspielen ändert sich nichts
+
 ## 0.21.1 – 08.12.2026
 ### Behoben
 - Gelöschte, private oder gesperrte YouTube-Titel („Video unavailable“, „Private video“) werden jetzt sofort übersprungen,

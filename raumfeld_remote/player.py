@@ -17,7 +17,7 @@ from typing import Callable
 from .quellen import Titel
 from .protokoll import protokoll
 from .stream_server import StreamServer
-from .upnp import Renderer, avt, baue_didl, hole_wiedergabe_info, hole_zustand
+from .upnp import Renderer, avt, avt_aktionen, baue_didl, hole_wiedergabe_info, hole_zustand
 
 
 class Wiedergabe:
@@ -72,6 +72,7 @@ class Wiedergabe:
             self.server.quellen = {str(i): t.quelle for i, t in enumerate(self._titel)}
         self._thread = threading.Thread(target=self._lauf, daemon=True)
         self._thread.start()
+        threading.Thread(target=self._nahtlos_pruefen, daemon=True).start()
 
     def anhaengen(self, titel: list[Titel]) -> None:
         """
@@ -101,9 +102,29 @@ class Wiedergabe:
         return self._titel[self._index].dienst if 0 <= self._index < len(self._titel) else ""
 
     @property
+    def quelle_aktuell(self) -> str:
+        """Quelle (Link) des Titels, der gerade an der Reihe ist (leer, wenn unbekannt)."""
+        return self._titel[self._index].quelle if 0 <= self._index < len(self._titel) else ""
+
+    @property
     def laeuft(self) -> bool:
         """True, solange der Wiedergabe-Thread arbeitet."""
         return bool(self._thread and self._thread.is_alive() and not self._ende)
+
+    def _nahtlos_pruefen(self) -> None:
+        """
+        Diagnose fuers Protokoll: Bietet die Box SetNextAVTransportURI an? Damit liesse sich der
+        naechste Titel schon waehrend des laufenden uebergeben (Wechsel ohne Pause). Nur Anzeige,
+        das Abspielen aendert sich dadurch nicht.
+        """
+        aktionen = avt_aktionen(self.renderer)
+        if aktionen is None:
+            protokoll(f"  Diagnose {self.renderer.name}: Aktionsliste der Box nicht lesbar.")
+            return
+        ja = "SetNextAVTransportURI" in aktionen
+        protokoll(f"  Diagnose {self.renderer.name}: SetNextAVTransportURI "
+                  f"{'wird angeboten' if ja else 'wird NICHT angeboten'} "
+                  f"(Aktionen: {', '.join(sorted(aktionen)) or '–'})")
 
     def springe_zu(self, index: int) -> None:
         """Springt direkt zu einem Titel der Warteschlange (Klick in der Liste)."""

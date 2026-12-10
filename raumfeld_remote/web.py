@@ -21,7 +21,7 @@ import time
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, request, send_file, session
+from flask import Flask, jsonify, redirect, request, send_file, send_from_directory, session
 
 from . import __version__
 from .einstellungen import konfig_ordner
@@ -146,6 +146,18 @@ def app_erzeugen(zentrale: Zentrale) -> Flask:
     def startseite():
         return send_file(WEB_ORDNER / "index.html")
 
+    @app.get("/handbuch")
+    @angemeldet
+    def handbuch():
+        """Handbuch (eine HTML-Seite mit Bildern aus web/handbuch/); wird auch im Fenster der Startseite gezeigt."""
+        return send_file(WEB_ORDNER / "handbuch.html")
+
+    @app.get("/handbuch/<path:datei>")
+    @angemeldet
+    def handbuch_bild(datei: str):
+        """Bilder des Handbuchs. send_from_directory verhindert Zugriffe ausserhalb des Ordners (../)."""
+        return send_from_directory(WEB_ORDNER / "handbuch", datei, max_age=3600)
+
     @app.get("/login")
     def login_seite():
         if not zentrale.einst["passwort_hash"]:
@@ -253,6 +265,15 @@ def app_erzeugen(zentrale: Zentrale) -> Flask:
         d = daten()
         meldung = zentrale.abspielen(str(d.get("box", "")), str(d.get("eingabe", "")),
                                      bool(d.get("einzeln")), bool(d.get("zufall")), wer())
+        return jsonify(meldung=meldung)
+
+    @app.post("/api/playlist/abspielen")
+    @api
+    def api_playlist_abspielen():
+        """Eigene Playlist (aus Playlists mehrerer Dienste zusammengesetzt) abspielen."""
+        d = daten()
+        meldung = zentrale.playlist_abspielen(str(d.get("box", "")), str(d.get("playlist", "")),
+                                              bool(d.get("zufall")), wer())
         return jsonify(meldung=meldung)
 
     @app.post("/api/favorit/vorschlag")

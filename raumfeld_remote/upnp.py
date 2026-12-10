@@ -276,6 +276,33 @@ def renderer_laden(location: str) -> Renderer | None:
                     avtransport_url=avt_url, rendering_url=rc_url, udn=udn)
 
 
+def avt_aktionen(renderer: Renderer) -> set[str] | None:
+    """
+    Liest aus der Dienstbeschreibung (SCPD) der Box, welche AVTransport-Aktionen sie anbietet,
+    z. B. {"Play", "Stop", "SetNextAVTransportURI", ...}. None, wenn sich das nicht lesen laesst.
+    Wird nur zur Diagnose genutzt (kann die Box nahtlos zum naechsten Titel wechseln?).
+    """
+    try:
+        with urllib.request.urlopen(renderer.location, timeout=5) as antwort:
+            wurzel = ET.fromstring(antwort.read())
+        basis = wurzel.findtext(f"{NS_DEVICE}URLBase") or renderer.location
+        for dienst in wurzel.iter(f"{NS_DEVICE}service"):
+            if (dienst.findtext(f"{NS_DEVICE}serviceType") or "").strip().startswith(
+                    "urn:schemas-upnp-org:service:AVTransport:"):
+                scpd = (dienst.findtext(f"{NS_DEVICE}SCPDURL") or "").strip()
+                if not scpd:
+                    return None
+                with urllib.request.urlopen(urllib.parse.urljoin(basis, scpd), timeout=5) as a2:
+                    beschreibung = ET.fromstring(a2.read())
+                # Jede <action> der SCPD hat ein <name>; Namensraum (service-1-0) wird ignoriert
+                return {(n.text or "").strip()
+                        for aktion in beschreibung.iter() if aktion.tag.split("}")[-1] == "action"
+                        for n in aktion if n.tag.split("}")[-1] == "name"}
+    except (urllib.error.URLError, OSError, ET.ParseError):
+        return None
+    return None
+
+
 # Portbereich fuer die Neusuche: Die Geraete-URLs der Raumfeld-Boxen lagen bisher im
 # dynamischen Bereich (z. B. :60092, :54631) und aendern sich offenbar bei einem Neustart
 # der Box (Annahme aus zwei Beobachtungen, nicht dokumentiert).
