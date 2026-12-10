@@ -3,6 +3,10 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.24.1 – 10.12.2026
+### Behoben
+- Käfer wurde rot, wenn man in der Warteschlange einen Titel anklickte: der Hilfsprozess meldete dabei „Broken pipe“ (normal, weil der alte Stream absichtlich beendet wird). Diese Meldung erscheint jetzt als Hinweis ohne „ERROR“; echte yt-dlp-Fehler bleiben rot
+
 ## 0.24.0 – 10.12.2026
 ### Neu (Web-Oberfläche)
 - **Farbschema-Umschalter** 🌓 in der Kopfzeile: automatisch (System) → hell → dunkel; die Wahl wird im Browser gemerkt
