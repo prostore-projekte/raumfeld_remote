@@ -31,8 +31,16 @@ def _fehler_mitlesen(name: str, strom) -> None:
     """Liest die Fehlerausgabe eines Prozesses zeilenweise und schreibt sie ins Protokoll."""
     for roh in iter(strom.readline, b""):
         text = roh.decode("utf-8", errors="replace").strip()
-        if text:
-            protokoll(f"  {name}: {text}")
+        if not text:
+            continue
+        # "Broken pipe" entsteht ganz normal, wenn wir einen Stream absichtlich beenden
+        # (Titel in der Warteschlange angeklickt, Stop, Weiter): der Empfaenger ist weg,
+        # der Hilfsprozess schreibt noch ins Leere. Kein Fehler -> ohne "ERROR" melden,
+        # sonst faerbt sich der Kaefer in der Oberflaeche zu Unrecht rot.
+        if "Broken pipe" in text or "Errno 32" in text:
+            protokoll(f"  {name}: Stream beendet (Empfaenger getrennt, normal beim Springen/Stoppen)")
+            continue
+        protokoll(f"  {name}: {text}")
     strom.close()
 
 
