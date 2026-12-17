@@ -7,6 +7,8 @@ MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 ### Neu (Dienst)
 - **Aufwecken aus dem Standby:** Antwortet ein Lautsprecher beim Abspielen nicht, weckt der Dienst den Raum über den Raumfeld-Host (Port 47365) und sucht seine neue Adresse – ohne Neustart des Dienstes
 
+- Protokoll zeigt je Titel das Quellformat (Codec, Bitrate) und ob der Lautstärkeabgleich aktiv ist
+
 ### Behoben
 - Nach dem Standby blieb die alte Lautsprecher-Adresse gespeichert („Verbindung verweigert“)
 - Das Protokoll füllte sich alle 3 Sekunden mit derselben Fehlermeldung
