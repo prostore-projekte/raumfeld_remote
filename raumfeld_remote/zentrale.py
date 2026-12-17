@@ -30,6 +30,7 @@ import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import raumfeld_host
 from .einstellungen import konfig_ordner
 from .player import Wiedergabe
 from .protokoll import protokoll
@@ -41,7 +42,8 @@ from .tidal import PRAEFIX as TIDAL_PRAEFIX
 from .tidal import QUALITAETEN as TIDAL_QUALITAETEN
 from .tidal import Tidal, TidalFehler
 from .upnp import (Renderer, avt, hole_lautstaerke, hole_wiedergabe_info, hole_zustand, lokale_ip_zu,
-                   netz_adressen, port_neu_suchen, renderer_laden, renderer_suchen, setze_lautstaerke)
+                   netz_adressen, port_neu_suchen, renderer_laden, renderer_suchen, setze_lautstaerke,
+                   ssdp_suche)
 
 # ---------------------------------------------------------------------------
 # Einstellungen des Dienstes
@@ -282,6 +284,10 @@ class Zentrale:
         # Port-Neusuche: URL -> Zeitpunkt des letzten erfolglosen Versuchs (nicht bei jeder
         # Suche erneut ~30 s scannen, wenn eine Box z. B. ausgeschaltet ist)
         self._neusuche_fehlschlag: dict[str, float] = {}
+        # Alte -> neue Geraete-URL, damit offene Browser-Fenster nach einem Portwechsel weiter passen
+        self._umgezogen: dict[str, str] = {}
+        self._letzte_nachsuche = 0.0         # letzte automatische Suche wegen Nichterreichbarkeit
+        self._weg: set[str] = set()          # Adressen, die zuletzt nicht antworteten
         self._letzte_anzeige_anfrage = 0.0   # Zeitpunkt der letzten Abfrage durch die Web-Oberflaeche
         # Spotify: ein gemeinsames Konto fuer alle (Token im Datenordner)
         self.spotify = Spotify(konfig_ordner() / "spotify_token.json", self.einst["spotify_client_id"])
@@ -353,6 +359,7 @@ class Zentrale:
             gefunden = renderer_suchen(timeout=4.0,
                                        zusatz_netze=self.einst["such_netze"],
                                        bekannte_urls=bekannte)
+            bekannte = self._umgezogene_uebernehmen(bekannte, gefunden)
             gefunden += self._ports_neu_suchen(bekannte, gefunden)
             # Ausgeblendete Geraete herausfiltern (erkannt an der Geraete-Kennung, nicht an der URL)
             ausgeblendet = {e["kennung"] for e in self.einst["ausgeblendete_boxen"]}
@@ -378,6 +385,84 @@ class Zentrale:
             with self._sperre:
                 self.suche_laeuft = False
                 self.letzte_suche = time.time()
+
+    def _umziehen(self, box: BoxZustand, neu: Renderer) -> None:
+        """
+        Traegt eine Box unter ihrer neuen Adresse ein. Der Eintrag (samt Warteschlange)
+        bleibt derselbe; die alte Adresse wird aus den gemerkten Listen entfernt.
+        """
+        with self._sperre:
+            alt = box.renderer.location
+            box.renderer = neu
+            if box.wiedergabe:
+                box.wiedergabe.renderer = neu
+            if alt == neu.location:
+                return
+            self.boxen.pop(alt, None)
+            self.boxen[neu.location] = box
+            self._umgezogen[alt] = neu.location
+            self._umgezogen.pop(neu.location, None)   # keine Kreise, falls Ports wiederkehren
+
+            def tauschen(liste: list[str]) -> list[str]:
+                return list(dict.fromkeys(neu.location if u == alt else u for u in liste))
+            self.einst.setzen(manuelle_boxen=tauschen(self.einst["manuelle_boxen"]),
+                              bekannte_boxen=tauschen(self.einst["bekannte_boxen"]))
+        protokoll(f"{neu.name}: neue Adresse {neu.location}")
+
+    def _umgezogene_uebernehmen(self, bekannte: list[str], gefunden: list[Renderer]) -> list[str]:
+        """
+        Box nicht mehr unter der alten Adresse, aber gleicher Name an neuer: umziehen.
+        (Der Host vergibt beim Standby auch eine neue Kennung, deshalb zaehlt der Name.)
+        Rueckgabe: die bekannten Adressen ohne die veralteten (spart deren Port-Suche).
+        """
+        adressen = {r.location for r in gefunden}
+        with self._sperre:
+            verwaist = [b for url, b in self.boxen.items() if url not in adressen]
+        veraltet = set()
+        for box in verwaist:
+            neu = next((r for r in gefunden if r.name == box.renderer.name), None)
+            if neu is not None:
+                veraltet.add(box.renderer.location)
+                self._umziehen(box, neu)
+        return [u for u in bekannte if u not in veraltet]
+
+    def verbinden(self, box: BoxZustand, wartezeit: float = 20.0) -> bool:
+        """
+        Stellt sicher, dass die Box antwortet. Sonst: ueber den Raumfeld-Host aufwecken und
+        die neue Adresse suchen. Blockiert hoechstens ungefaehr "wartezeit" Sekunden.
+        Nur beim Abspielen aufrufen - die Anzeige darf keine Lautsprecher wecken.
+        """
+        def antwortet(renderer: Renderer) -> bool:
+            try:
+                hole_zustand(renderer)
+                return True
+            except (RuntimeError, OSError):
+                return False
+
+        if antwortet(box.renderer):
+            return True
+        name = box.renderer.name
+        protokoll(f"{name} antwortet nicht – wecke auf und suche neu …")
+        with self._sperre:
+            ips = [b.renderer.host for b in self.boxen.values()]
+        host = raumfeld_host.wecken(ips, name)
+        ende = time.monotonic() + wartezeit
+        while True:
+            # Der Host kennt die aktuellen Adressen; ohne Host bleibt die SSDP-Suche
+            adressen = raumfeld_host.geraete_adressen(host) if host else []
+            if not adressen:
+                adressen = ssdp_suche(3.0, self.einst["such_netze"])
+            for url in adressen:
+                r = renderer_laden(url)
+                if r is not None and r.name == name and antwortet(r):
+                    self._umziehen(box, r)
+                    return True
+            if antwortet(box.renderer):   # Adresse unveraendert, Box nur aufgewacht
+                return True
+            if time.monotonic() >= ende:
+                protokoll(f"{name} ist auch nach {wartezeit:.0f} s nicht erreichbar.")
+                return False
+            time.sleep(2)
 
     def _ports_neu_suchen(self, bekannte: list[str], gefunden: list[Renderer]) -> list[Renderer]:
         """
@@ -481,6 +566,9 @@ class Zentrale:
 
     def _box(self, location: str) -> BoxZustand:
         with self._sperre:
+            # Umgezogene Box: der Browser kennt evtl. noch die alte Adresse
+            while location not in self.boxen and location in self._umgezogen:
+                location = self._umgezogen[location]
             if location not in self.boxen:
                 raise ValueError("Unbekannter Lautsprecher – bitte neu suchen.")
             return self.boxen[location]
@@ -683,6 +771,8 @@ class Zentrale:
     def _liste_starten(self, box: BoxZustand, liste: list[Titel], zufall: bool, wer: str) -> str:
         """Startet eine fertige Titelliste auf einem Lautsprecher (ersetzt dessen Warteschlange)."""
         server = self._server_sicherstellen()
+        if not self.verbinden(box):
+            raise ValueError(f"{box.renderer.name} ist nicht erreichbar – Aufwecken hat nicht geklappt.")
         with self._sperre:
             if box.wiedergabe:
                 box.wiedergabe.beenden()
@@ -702,7 +792,8 @@ class Zentrale:
                 b.meldung = "Warteschlange zu Ende."
 
             box.wiedergabe = Wiedergabe(box.renderer, server, lokale_ip_zu(box.renderer.host),
-                                        bei_titel, bei_meldung, bei_ende, praefix=praefix)
+                                        bei_titel, bei_meldung, bei_ende, praefix=praefix,
+                                        neu_verbinden=lambda b=box: b.renderer if self.verbinden(b) else None)
             box.meldung = ""
             box.gestartet_von = wer
             box.wiedergabe.starte(liste, mischen=zufall)
@@ -904,6 +995,13 @@ class Zentrale:
                 t.start()
             for t in threads:
                 t.join(timeout=12)
+            # Box weg? Neu suchen (Adresse kann gewechselt haben): sofort bei einem neuen
+            # Ausfall, sonst nur alle 5 Minuten, damit das Protokoll ruhig bleibt
+            weg = {b.renderer.location for b in boxen if b.jetzt.get("zustand") == "NICHT_ERREICHBAR"}
+            if weg and (weg - self._weg or time.time() - self._letzte_nachsuche > 300):
+                self._letzte_nachsuche = time.time()
+                self.suchen_im_hintergrund()
+            self._weg = weg
 
     def zustand(self) -> dict:
         """Gesamtzustand fuer die Web-Oberflaeche (wird alle paar Sekunden abgefragt)."""
