@@ -26,8 +26,11 @@ class Wiedergabe:
     def __init__(self, renderer: Renderer, server: StreamServer, eigene_ip: str,
                  bei_titel: Callable[[int, int, str], None],
                  bei_meldung: Callable[[str], None],
-                 bei_ende: Callable[[], None], praefix: str = "") -> None:
+                 bei_ende: Callable[[], None], praefix: str = "",
+                 neu_verbinden: Callable[[], Renderer | None] | None = None) -> None:
         self.renderer = renderer
+        # Liefert nach Standby/Portwechsel den neuen Lautsprecher (None = nicht erreichbar)
+        self.neu_verbinden = neu_verbinden
         # Praefix fuer die Stream-Nummern: mehrere Wiedergaben (eine pro Lautsprecher)
         # teilen sich einen Stream-Server und duerfen sich nicht ueberschreiben.
         self.praefix = praefix
@@ -216,14 +219,21 @@ class Wiedergabe:
                 continue
             try:
                 try:
-                    avt(self.renderer, "Stop")   # alte Wiedergabe beenden
-                except RuntimeError:
-                    pass
-                avt(self.renderer, "SetAVTransportURI", CurrentURI=url,
-                    CurrentURIMetaData=baue_didl(titel.titel, url))
-                avt(self.renderer, "Play", Speed=1)
+                    self._titel_uebergeben(titel.titel, url)
+                except (RuntimeError, OSError):
+                    # Box weg (Standby, neuer Port)? Neu verbinden und denselben Titel noch einmal
+                    neu = self.neu_verbinden() if self.neu_verbinden else None
+                    if neu is None:
+                        raise
+                    self.renderer = neu
+                    self._titel_uebergeben(titel.titel, url)
                 self._abruf_pruefen(f"{self.praefix}{self._index}", url)
             except (RuntimeError, OSError) as exc:
+                if "nicht erreichbar" in str(exc):
+                    # Nicht die ganze Warteschlange durchprobieren
+                    self.bei_meldung(f"Wiedergabe abgebrochen: {exc}")
+                    natuerliches_ende = False
+                    break
                 self.bei_meldung(f"Fehler bei „{titel.titel}“: {exc}")
                 self._index += 1
                 continue
@@ -241,6 +251,16 @@ class Wiedergabe:
 
         if natuerliches_ende and not self._ende:
             self.bei_ende()
+
+    def _titel_uebergeben(self, titel: str, url: str) -> None:
+        """Gibt einen Titel an den Lautsprecher und startet ihn."""
+        try:
+            avt(self.renderer, "Stop")   # alte Wiedergabe beenden
+        except RuntimeError:
+            pass
+        avt(self.renderer, "SetAVTransportURI", CurrentURI=url,
+            CurrentURIMetaData=baue_didl(titel, url))
+        avt(self.renderer, "Play", Speed=1)
 
     def _box_werte_protokollieren(self) -> None:
         """Diagnose: einmal pro Titel ins Protokoll, welche Position/Laenge die Box selbst meldet."""

@@ -142,6 +142,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         # TP = maximaler Spitzenpegel (verhindert Uebersteuern), LRA = erlaubte Dynamik.
         filter_args = (["-af", LAUTSTAERKE_FILTER]
                        if self.server.lautstaerke_abgleich else [])  # type: ignore[attr-defined]
+        # Diagnose: mit welchen Einstellungen wird dieser Titel gewandelt?
+        protokoll(f"  Wandlung: MP3 {bitrate}, Lautstärkeabgleich {'an' if filter_args else 'aus'}")
         ausgabe = ["-vn", *filter_args, "-acodec", "libmp3lame", "-b:a", bitrate,
                    "-ar", "44100", "-f", "mp3", "pipe:1"]
 
@@ -311,7 +313,11 @@ class StreamServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
             datei.write_bytes(json_text)
             # Laenge merken (fuer den Fortschrittsbalken); fehlt bei Livestreams
             try:
-                dauer = json.loads(json_text).get("duration")
+                daten = json.loads(json_text)
+                # Diagnose Klangqualitaet: welches Format liefert die Quelle wirklich?
+                protokoll(f"  Quellformat: {daten.get('format_id', '?')}, {daten.get('acodec', '?')}, "
+                          f"{daten.get('abr') or '?'} kbit/s, {daten.get('asr') or '?'} Hz")
+                dauer = daten.get("duration")
                 if dauer:
                     self.dauern[quelle] = int(dauer)
             except ValueError:

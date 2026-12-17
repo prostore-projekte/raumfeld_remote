@@ -452,6 +452,10 @@ def soap_aufruf(control_url: str, service_typ: str, aktion: str,
     return ergebnis
 
 
+# Zuletzt protokollierter Fehler je (Adresse, Abfrage): gleiche Fehler nicht alle 3 s wiederholen
+_gemeldete_fehler: dict[tuple[str, str], str] = {}
+
+
 def avt(renderer: Renderer, aktion: str, **argumente) -> dict[str, str]:
     """
     Kurzform fuer AVTransport-Aufrufe (InstanceID ist immer 0).
@@ -468,8 +472,15 @@ def avt(renderer: Renderer, aktion: str, **argumente) -> dict[str, str]:
         ergebnis = soap_aufruf(renderer.avtransport_url, SERVICE_AVTRANSPORT, aktion,
                                {"InstanceID": 0, **argumente})
     except RuntimeError as exc:
-        protokoll(f"✗ {renderer.name}: {aktion} fehlgeschlagen: {exc}")
+        schluessel = (renderer.location, aktion)
+        if not leise or _gemeldete_fehler.get(schluessel) != str(exc):
+            protokoll(f"✗ {renderer.name}: {aktion} fehlgeschlagen: {exc}"
+                      + (" (weitere gleiche Meldungen werden unterdrückt)" if leise else ""))
+        if leise:
+            _gemeldete_fehler[schluessel] = str(exc)
         raise
+    if leise and _gemeldete_fehler.pop((renderer.location, aktion), None):
+        protokoll(f"✓ {renderer.name}: antwortet wieder")
     if not leise:
         protokoll(f"← {renderer.name}: {aktion} OK")
     return ergebnis
