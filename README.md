@@ -146,6 +146,8 @@ Playlist auswählen (bei Tidal auch Suchbegriff oder Link möglich) → **▶ Ab
 
 ## Hilfe bei Problemen
 
+**Lautsprecher im Standby:** Beim Abspielen weckt der Dienst den Raum selbst auf und sucht seine neue Adresse. Das kann bis zu etwa 20 Sekunden zusätzlich dauern.
+
 **Die Seite lässt sich nicht öffnen.**
 Adresse prüfen (`http://` am Anfang, `:8766` am Ende). Am Server prüfen, ob der Dienst läuft:
 Start → `services.msc` → „Raumfeld Remote“ → Status „Wird ausgeführt“ (sonst rechte Maustaste → **Starten**).

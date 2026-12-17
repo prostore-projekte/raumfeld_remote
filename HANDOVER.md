@@ -1,6 +1,6 @@
 # Handover – Raumfeld Remote
 
-Stand: 10.12.2026 · Version 0.24.1 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/ecstatic-mayer-gfo8yn`)
+Stand: 17.12.2026 · Version 0.25.0 · Repo: <https://github.com/prostore-projekte/raumfeld_remote> (Branch `claude/standby-aufwecken`)
 
 **Kurz:** Zwei Varianten – Desktop-Programm (Einzelplatz, funktioniert bei Sascha) und **zentraler Dienst mit
 Web-Oberfläche + Installer** fürs Büro (Hauptweg, Abschnitt 7a; auf dem Terminalserver noch nicht installiert).
@@ -215,6 +215,9 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
   (Teil 1 Server-Einrichtung, Teil 2 Bedienung, Hilfe, Admin-Details).
 
 ## 8. Offene Punkte / nächste Schritte
+0. **0.25.0 morgens am echten Standby testen** (`raumfeld_host.py`): nur mit Attrappe geprüft. Annahmen: Host-Befehle wie
+   bei Music Assistant (Port 47365), virtueller Lautsprecher wird beim Standby neu angelegt, „Speaker <Raum>“ = physische Box.
+   Protokollzeilen „Aufwecken: …“ ansehen. Desktop-Variante hat die Funktion nicht.
 1. **0.11.1 installieren** und prüfen: Protokoll „… Gerät(e) aus der Einzelplatz-Variante übernommen“ und Boxen
    im Netz 192.168.20.0/24 sichtbar? Sonst Geräte-URL der Box (Desktop-Programm/Einstellungen) unter „Gerät per URL
    hinzufügen“ eintragen.
