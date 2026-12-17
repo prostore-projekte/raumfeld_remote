@@ -53,6 +53,9 @@ class Wiedergabe:
         self._titel_seit: float | None = None
         self._pause_seit: float | None = None
         self._pausen = 0.0
+        # Ersatz-Pause fuer Boxen ohne "Pause": Stelle merken, stoppen, spaeter dort neu starten
+        self._angehalten: int | None = None   # Sekunde, an der angehalten wurde
+        self._ab = 0                          # Startsekunde fuer den naechsten Start
 
     # ------------------------------------------------------------------ API
     def starte(self, titel: list[Titel], mischen: bool = False) -> None:
@@ -144,11 +147,25 @@ class Wiedergabe:
         self._wecker.set()
 
     def pause(self) -> None:
-        avt(self.renderer, "Pause")
+        try:
+            avt(self.renderer, "Pause")
+        except RuntimeError as exc:
+            if "not supported" not in str(exc):
+                raise
+            # Die Box lehnt "Pause" fuer unseren Stream ab -> Stelle merken und stoppen.
+            # Merker VOR dem Stop setzen, sonst haelt die Warteschleife das fuer das Titelende.
+            self._angehalten = self.fortschritt.get("position") or 0
+            avt(self.renderer, "Stop")
         if self._pause_seit is None:
             self._pause_seit = time.monotonic()
 
     def fortsetzen(self) -> None:
+        if self._angehalten is not None:
+            # Ersatz-Pause: denselben Titel ab der gemerkten Sekunde neu starten
+            self._ab, self._angehalten = self._angehalten, None
+            self._sprung = self._index
+            self._wecker.set()
+            return
         avt(self.renderer, "Play", Speed=1)
         if self._pause_seit is not None:
             self._pausen += time.monotonic() - self._pause_seit
@@ -191,10 +208,14 @@ class Wiedergabe:
         while not self._ende and 0 <= self._index < len(self._titel):
             titel = self._titel[self._index]
             self._sprung = None
+            ab, self._ab = self._ab, 0   # gilt nur fuer diesen einen Start
+            self._angehalten = None
             self._titel_seit, self._pause_seit, self._pausen = None, None, 0.0   # Zeitmessung neu
             self.bei_titel(self._index, len(self._titel), titel.titel)
 
             url = f"http://{self.eigene_ip}:{self.server.port}/stream/{self.praefix}{self._index}.mp3"
+            if ab:
+                url += f"?ab={ab}"   # Stream-Server ueberspringt die ersten Sekunden
             # Titeldaten vorab ermitteln (falls nicht schon im Hintergrund geschehen):
             # Dann liefert der Stream sofort Daten, sobald der Lautsprecher ihn abruft.
             # Ohne Vorbereitung wartet die Box 10-20 s auf die ersten Daten.
@@ -238,7 +259,7 @@ class Wiedergabe:
                 self._index += 1
                 continue
 
-            ergebnis = self._warte_auf_ende(f"{self.praefix}{self._index}")
+            ergebnis = self._warte_auf_ende(f"{self.praefix}{self._index}", ab=ab)
             if ergebnis == "stopp":
                 natuerliches_ende = False
                 break
@@ -286,7 +307,7 @@ class Wiedergabe:
         zeitgeber.daemon = True
         zeitgeber.start()
 
-    def _warte_auf_ende(self, nummer: str = "", start_timeout: float = 45.0) -> str:
+    def _warte_auf_ende(self, nummer: str = "", start_timeout: float = 45.0, ab: int = 0) -> str:
         """
         Wartet, bis der Titel zu Ende ist.
         Rueckgabe: "ende" | "sprung" | "stopp" | "nicht_gestartet"
@@ -302,6 +323,8 @@ class Wiedergabe:
                     return "stopp"
                 if self._sprung is not None:
                     return "sprung"
+            if self._angehalten is not None:
+                continue   # Ersatz-Pause: STOPPED ist gewollt, nicht das Titelende
             try:
                 zustand = hole_zustand(self.renderer)
             except (RuntimeError, OSError):
@@ -313,7 +336,7 @@ class Wiedergabe:
             if zustand == "PLAYING":
                 gestartet = True
                 if self._titel_seit is None:
-                    self._titel_seit = time.monotonic()   # ab jetzt laeuft der Titel hoerbar
+                    self._titel_seit = time.monotonic() - ab   # ab jetzt hoerbar (ab = Startsekunde)
                     self._box_werte_protokollieren()
             elif gestartet and zustand in ("STOPPED", "NO_MEDIA_PRESENT"):
                 return "ende"

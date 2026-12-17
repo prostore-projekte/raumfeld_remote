@@ -144,7 +144,11 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                        if self.server.lautstaerke_abgleich else [])  # type: ignore[attr-defined]
         # Diagnose: mit welchen Einstellungen wird dieser Titel gewandelt?
         protokoll(f"  Wandlung: MP3 {bitrate}, Lautstärkeabgleich {'an' if filter_args else 'aus'}")
-        ausgabe = ["-vn", *filter_args, "-acodec", "libmp3lame", "-b:a", bitrate,
+        # Fortsetzen nach Ersatz-Pause: "?ab=83" ueberspringt die ersten 83 Sekunden
+        abfrage = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        ab = abfrage.get("ab", [""])[0]
+        sprung_args = ["-ss", ab] if ab.isdigit() else []
+        ausgabe = ["-vn", *sprung_args, *filter_args, "-acodec", "libmp3lame", "-b:a", bitrate,
                    "-ar", "44100", "-f", "mp3", "pipe:1"]
 
         # Quellen mit Praefix (z. B. "tidal:12345"): Aufloeser liefert eine Eingabe fuer

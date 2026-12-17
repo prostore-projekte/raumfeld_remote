@@ -3,6 +3,10 @@
 Alle nennenswerten Änderungen. Versionierung nach [SemVer](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH (Fehlerbehebung/Doku → PATCH, neue Funktion → MINOR).
 
+## 0.25.1 – 17.12.2026
+### Behoben
+- **Pause** schlug fehl („Action Pause is not supported“): Dann stoppt das Programm jetzt, merkt sich die Stelle und spielt beim Fortsetzen dort weiter (mit ein paar Sekunden Anlaufzeit)
+
 ## 0.25.0 – 17.12.2026
 ### Neu (Dienst)
 - **Aufwecken aus dem Standby:** Antwortet ein Lautsprecher beim Abspielen nicht, weckt der Dienst den Raum über den Raumfeld-Host (Port 47365) und sucht seine neue Adresse – ohne Neustart des Dienstes
