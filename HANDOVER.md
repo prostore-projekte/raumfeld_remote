@@ -216,7 +216,7 @@ Komplettes Projekt, geliefert als `raumfeld_remote.zip` (Ordner `raumfeld_remote
 
 ## 8. Offene Punkte / nächste Schritte
 - **0.25.1:** Ersatz-Pause am echten Lautsprecher testen. **Offen:** Klang laut Sascha „dumpf“ auf „Speaker Büro“
-  (Quelle Opus ~130 kbit/s, MP3 320k, Abgleich aus – Stream also unauffällig); Vergleich mit „Büro“/Raumfeld-App ausstehend.
+  (Quelle Opus ~130 kbit/s, MP3 320k, Abgleich aus). Geklaert: Stream am PC klingt gut, „Büro“ aendert nichts – Ursache liegt an den Lautsprechern, nicht am Programm.
 0. **0.25.0 morgens am echten Standby testen** (`raumfeld_host.py`): nur mit Attrappe geprüft. Annahmen: Host-Befehle wie
    bei Music Assistant (Port 47365), virtueller Lautsprecher wird beim Standby neu angelegt, „Speaker <Raum>“ = physische Box.
    Protokollzeilen „Aufwecken: …“ ansehen. Desktop-Variante hat die Funktion nicht.
